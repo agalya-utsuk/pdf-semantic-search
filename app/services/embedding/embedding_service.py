@@ -54,7 +54,11 @@ def generate_chunk_embeddings():
         sections_by_id = {section.id: section for section in db.query(Section).all()}
 
         for chunk in chunks:
-            content_vector = embed(chunk.content)
+            content_text = (chunk.content or "").strip()
+            if not content_text:
+                continue
+
+            content_vector = embed(content_text)
             _upsert_chunk_embedding(
                 db,
                 chunk_id=chunk.id,
@@ -64,7 +68,9 @@ def generate_chunk_embeddings():
             )
 
             section = sections_by_id.get(chunk.section_id)
-            section_context_text = _build_section_context_text(chunk, section)
+            section_context_text = _build_section_context_text(chunk, section).strip()
+            if not section_context_text:
+                continue
             section_context_vector = embed(section_context_text)
             _upsert_chunk_embedding(
                 db,
