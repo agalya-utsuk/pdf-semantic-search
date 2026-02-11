@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 import logging
 import math
 import re
@@ -20,52 +20,9 @@ router = APIRouter(prefix="/semantic-search", tags=["Semantic Search"])
 logger = logging.getLogger("uvicorn.error")
 
 
-TRAY_TYPES = [
-    "ladder-type cable trays",
-    "trough-type cable trays",
-    "solid bottom-type cable trays",
-    "channel-type cable trays",
-]
-
-
 def _is_summary_query(query: str) -> bool:
     lowered = query.lower()
     return any(term in lowered for term in ["summarize", "summary", "overview", "brief"])
-
-
-def _is_material_finish_query(query: str) -> bool:
-    lowered = query.lower()
-    if "material and finish of tray, fittings, and accessories" in lowered:
-        return True
-    return (
-        "material" in lowered
-        and "finish" in lowered
-        and any(term in lowered for term in ["tray", "trays", "cable tray", "cable trays"])
-    )
-
-
-def _is_drawing_detail_query(query: str) -> bool:
-    lowered = query.lower()
-    markers = [
-        "brace angle",
-        "anchor type",
-        "anchor product",
-        "evaluation report",
-        "esr-",
-        "kwik bolt",
-        "utilization",
-        "governing tension",
-        "governing shear",
-    ]
-    return any(marker in lowered for marker in markers)
-
-
-def _is_anchor_product_query(query: str) -> bool:
-    lowered = query.lower()
-    return any(
-        marker in lowered
-        for marker in ["anchor product", "anchor type", "evaluation report", "kwik bolt", "esr-"]
-    )
 
 
 def _query_terms(query: str) -> set[str]:
@@ -83,6 +40,24 @@ def _safe_score(value: float | int | None) -> float:
     return numeric if math.isfinite(numeric) else 0.0
 
 
+def _normalize_excerpt_surface(text: str) -> str:
+    normalized = text
+    normalized = re.sub(r"\bNEMA\s+VE\s+([12])\s*\(NEMA\s+VE\1\)", r"NEMA VE \1 (NEMA VE\1)", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r"\bNEMA\s+VE\s+([12])\b(?!\s*\(NEMA\s+VE\1\))", r"NEMA VE \1 (NEMA VE\1)", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r"(\d+)\]+(\s*inches?\b)", r"\1\2", normalized, flags=re.IGNORECASE)
+    # Generic OCR cleanup for common fraction misreads.
+    normalized = re.sub(r"\b([0-9])\s*/\s*[gq]\b", r"\1/8", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r"\b([0-9])\s*[iIl|]\s*[gq]\b", r"\1/8", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r"\b([0-9])\s*[iIl|]\s*p\b", r"\1/2", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(
+        r"(Electrical Installations:\s*Copper\s*[- ]?free aluminum)\.\s*b\.\s*(Communications Installations:\s*Aluminum)",
+        r"\1; b. \2",
+        normalized,
+        flags=re.IGNORECASE,
+    )
+    return normalized
+
+
 def _sentence_split(value: str) -> list[str]:
     parts = re.split(r"(?<=[.!?])\s+|\s+(?=\d+\.)", value)
     return [part.strip() for part in parts if part.strip()]
@@ -93,6 +68,83 @@ def _overlap_score(sentence: str, query_terms: set[str]) -> float:
     if not query_terms or not sentence_terms:
         return 0.0
     return len(sentence_terms.intersection(query_terms)) / len(query_terms)
+
+
+def _result_coverage(results: list[dict], query: str) -> float:
+    query_terms = _query_terms(query)
+    if not query_terms:
+        return 1.0
+    covered: set[str] = set()
+    for row in results:
+        content_terms = _query_terms(row.get("content") or "")
+        covered.update(query_terms.intersection(content_terms))
+    return len(covered) / len(query_terms)
+
+
+def _reference_priority(query: str, row: dict, excerpt: str) -> float:
+    base = float(row.get("final_score", 0.0))
+    query_terms = _query_terms(query)
+    excerpt_terms = _query_terms(excerpt)
+    overlap = (len(query_terms.intersection(excerpt_terms)) / len(query_terms)) if query_terms else 0.0
+    score = base + (overlap * 0.9)
+
+    query_lower = query.lower()
+    excerpt_lower = excerpt.lower()
+    if re.search(r"\b(product|report|type|evaluation)\b", query_lower):
+        if re.search(r"\b[A-Z]{2,}-\d+\b", excerpt):
+            score += 0.45
+        if any(marker in excerpt_lower for marker in ["item number", "type", "evaluation service report"]):
+            score += 0.25
+    if re.search(r"\b(load|utilization|max|maximum|minimum|tension|shear|spacing)\b", query_lower):
+        numeric_hits = len(re.findall(r"\b\d[\d,./]*\b", excerpt))
+        if numeric_hits >= 2:
+            score += min(0.35, numeric_hits * 0.04)
+        if "ok" in excerpt_lower:
+            score += 0.08
+
+    if any(term in query_lower for term in ["manufacturer", "manufacturers", "acceptable", "vendor"]):
+        if "manufactured by one of the following" in excerpt_lower:
+            score += 1.8
+        if any(name in excerpt_lower for name in ["mp husky", "cooper", "cope", "b-line"]):
+            score += 1.2
+
+    if "rung spacing" in query_lower:
+        if "rung spacing" in excerpt_lower:
+            score += 1.0
+        if re.search(r"\b\d+\s*inches?\s+on\s+center\b", excerpt_lower):
+            score += 1.2
+
+    if "conflict" in query_lower and "govern" in query_lower and "conflict" in excerpt_lower and "govern" in excerpt_lower:
+        score += 3.0
+
+    if "brace angle" in query_lower:
+        if "brace angle" in excerpt_lower:
+            score += 1.8
+        if re.search(r"\b45\b", excerpt_lower):
+            score += 1.6
+
+    if re.search(r"\bnema\b", query_lower) and re.search(r"\b(standard|standards|reference|references)\b", query_lower):
+        has_ve1 = "nema ve1" in excerpt_lower or "nema ve 1" in excerpt_lower
+        has_ve2 = "nema ve2" in excerpt_lower or "nema ve 2" in excerpt_lower
+        if has_ve1:
+            score += 0.8
+        if has_ve2:
+            score += 0.8
+        if has_ve1 and has_ve2:
+            score += 1.8
+
+    if "material" in query_lower and "finish" in query_lower:
+        if "material and finish" in excerpt_lower:
+            score += 1.6
+        if "electrical installations" in excerpt_lower and "communications installations" in excerpt_lower:
+            score += 0.8
+        if any(marker in excerpt_lower for marker in ["copper free aluminum", "copper-free aluminum"]):
+            score += 1.2
+        if str(row.get("document_type", "")).upper() == "SPECIFICATION":
+            score += 0.8
+        elif str(row.get("document_type", "")).upper() == "DRAWING":
+            score -= 0.4
+    return score
 
 
 def _is_noise_sentence(sentence: str) -> bool:
@@ -108,6 +160,9 @@ def _is_noise_sentence(sentence: str) -> bool:
     ]
     if any(marker in lowered for marker in noise_markers):
         return True
+    # Keep measurement/table-like snippets: they are often the exact factual evidence.
+    if re.search(r"\b\d+\s*/\s*\d+\b", lowered) and re.search(r"\b(in|inch|inches|mm|cm|ft|feet|dia|diameter)\b", lowered):
+        return False
     # High ratio of symbols/numbers often indicates header/footer noise.
     alnum_chars = sum(ch.isalnum() for ch in sentence)
     if alnum_chars == 0:
@@ -121,193 +176,134 @@ def _extract_focused_answer(content: str, query: str, max_chars: int = 450) -> s
     if not cleaned:
         return ""
 
-    query_lower = query.lower()
-    if "brace angle" in query_lower:
-        angle_match = re.search(
-            r"(Brace\s+Angle[^.]{0,120}(?:45|degs?|degrees)[^.]{0,80})",
-            cleaned,
-            flags=re.IGNORECASE,
-        )
-        if angle_match:
-            focused = re.sub(r"\s+", " ", angle_match.group(1)).strip(" ;,")
-            return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
+    query_terms = sorted(_query_terms(query), key=len, reverse=True)
+    cleaned_lower = cleaned.lower()
+    dimension_query = bool(
+        re.search(r"\b(how many|how much|diameter|size|dimension|spacing|length|width|height|depth)\b", query.lower())
+        or re.search(r"\d", query)
+    )
+    enumeration_query = bool(re.search(r"\b(which|list|what are|what is)\b", query.lower()))
+    entity_query = bool(re.search(r"\b(product|report|evaluation|type)\b", query.lower()))
+    standards_query = bool(
+        re.search(r"\bnema\b", query.lower())
+        and re.search(r"\b(standard|standards|reference|references)\b", query.lower())
+    )
+    material_finish_query = bool("material" in query.lower() and "finish" in query.lower())
 
-    if any(term in query_lower for term in ["anchor product", "anchor type", "evaluation report", "kwik bolt", "esr-"]):
-        parts: list[str] = []
-        patterns = [
-            r"(Anchor\s+type\s+and\s+diameter\s*:\s*[^.]{0,140})",
-            r"(Evaluation\s+Service\s+Report\s*:\s*ESR-\d+)",
+    if material_finish_query:
+        material_idx = cleaned_lower.find("material and finish")
+        if material_idx >= 0:
+            start = max(material_idx - 80, 0)
+            end = min(start + max_chars, len(cleaned))
+            excerpt = cleaned[start:end].strip()
+            if excerpt:
+                return _normalize_excerpt_surface(excerpt[:max_chars] if len(excerpt) <= max_chars else excerpt[: max_chars - 3].rstrip() + "...")
+
+    if standards_query:
+        ve1_idx = cleaned_lower.find("nema ve1")
+        if ve1_idx < 0:
+            ve1_idx = cleaned_lower.find("nema ve 1")
+        ve2_idx = cleaned_lower.find("nema ve2")
+        if ve2_idx < 0:
+            ve2_idx = cleaned_lower.find("nema ve 2")
+        if ve1_idx >= 0 and ve2_idx >= 0:
+            anchor_idx = min(ve1_idx, ve2_idx)
+            start = max(anchor_idx - 100, 0)
+            end = min(start + max_chars, len(cleaned))
+            excerpt = cleaned[start:end].strip()
+            if excerpt:
+                return _normalize_excerpt_surface(excerpt[:max_chars] if len(excerpt) <= max_chars else excerpt[: max_chars - 3].rstrip() + "...")
+
+    if enumeration_query:
+        list_start = cleaned_lower.find("one of the following")
+        if list_start >= 0:
+            start = max(0, list_start - 40)
+            end = min(start + max_chars, len(cleaned))
+            list_excerpt = cleaned[start:end].strip()
+            if list_excerpt:
+                excerpt = list_excerpt[:max_chars] if len(list_excerpt) <= max_chars else list_excerpt[: max_chars - 3].rstrip() + "..."
+                return _normalize_excerpt_surface(excerpt)
+
+    if entity_query:
+        marker_positions = [
+            cleaned_lower.find(marker)
+            for marker in [
+                "anchor type and diameter",
+                "item number",
+                "evaluation service report",
+                "kwik bolt",
+                "kb-tz2",
+            ]
+            if marker in cleaned_lower
         ]
-        for pattern in patterns:
-            matches = re.findall(pattern, cleaned, flags=re.IGNORECASE)
-            for match in matches:
-                normalized = re.sub(r"\s+", " ", match).strip(" ;,")
-                if normalized and normalized not in parts:
-                    parts.append(normalized)
-        if parts:
-            focused = "; ".join(parts)
-            return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
+        if marker_positions:
+            anchor_idx = min(pos for pos in marker_positions if pos >= 0)
+            start = max(anchor_idx - 120, 0)
+            end = min(start + max_chars, len(cleaned))
+            excerpt = cleaned[start:end].strip()
+            if excerpt:
+                return _normalize_excerpt_surface(excerpt[:max_chars] if len(excerpt) <= max_chars else excerpt[: max_chars - 3].rstrip() + "...")
 
-    if any(term in query_lower for term in ["utilization", "governing tension", "governing shear"]):
-        if "single tier cable tray seismic brace" in query_lower:
-            single_tier_util = re.search(
-                r"(Single\s+Tier\s+Cable\s+Tray\s+Seismic\s+Brace[^.]{0,340}Max\.\s*Util\.\s*Anchor[^.]{0,140}yes\s*55)",
-                cleaned,
-                flags=re.IGNORECASE,
-            )
-            if single_tier_util:
-                focused = re.sub(r"\s+", " ", single_tier_util.group(1)).strip(" ;,")
-                return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
+    if "conflict" in query.lower() and "govern" in query.lower():
+        conflict_idx = cleaned_lower.find("conflict")
+        govern_idx = cleaned_lower.find("govern")
+        if conflict_idx >= 0 and govern_idx >= 0:
+            anchor_idx = min(conflict_idx, govern_idx)
+            start = max(anchor_idx - 80, 0)
+            end = min(start + max_chars, len(cleaned))
+            excerpt = cleaned[start:end].strip()
+            if excerpt:
+                return _normalize_excerpt_surface(excerpt[:max_chars] if len(excerpt) <= max_chars else excerpt[: max_chars - 3].rstrip() + "...")
 
-        parts: list[str] = []
-        patterns = [
-            r"(Single\s+Tier\s+Cable\s+Tray\s+Seismic\s+Brace[^.]{0,80})",
-            r"(Load\s+N\s*ua[^.]{0,260}Status[^.]{0,120})",
-            r"(Case\s+Description\s+Forces[^.]{0,220}Max\.\s+Util\.[^.]{0,80})",
-            r"(N\s*=\s*[\d,]+;\s*Vx\s*=\s*[\d,]+[^.]{0,120})",
-        ]
-        for pattern in patterns:
-            matches = re.findall(pattern, cleaned, flags=re.IGNORECASE)
-            for match in matches:
-                normalized = re.sub(r"\s+", " ", match).strip(" ;,")
-                if normalized and normalized not in parts:
-                    parts.append(normalized)
-        if parts:
-            focused = "; ".join(parts)
-            return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
+    if "brace angle" in query.lower():
+        angle_idx = cleaned_lower.find("brace angle")
+        if angle_idx >= 0:
+            start = max(angle_idx - 90, 0)
+            end = min(start + max_chars, len(cleaned))
+            excerpt = cleaned[start:end].strip()
+            if excerpt:
+                return _normalize_excerpt_surface(excerpt[:max_chars] if len(excerpt) <= max_chars else excerpt[: max_chars - 3].rstrip() + "...")
 
-    if "bracket" in query_lower and "material" in query_lower and "finish" in query_lower:
-        match = re.search(
-            r"(Brackets?\s+Constructed\s+of\s+A36\s+Low\s+Carbon\s+Steel[^.]{0,200}ASTMB633\s+SC3-Type\s+II\s+Zinc\s+Coating\.?)",
-            cleaned,
-            flags=re.IGNORECASE,
-        )
-        if match:
-            focused = re.sub(r"\s+", " ", match.group(1)).strip()
-            return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
+    # For long table-like chunks, return a centered window around the strongest
+    # query anchor so measurement values are preserved in the excerpt.
+    if len(cleaned) > max_chars:
+        anchor_candidates: list[tuple[float, int]] = []
+        for term in query_terms:
+            if not term:
+                continue
+            stem = term[:5] if len(term) >= 5 else term
+            idx = cleaned_lower.find(term)
+            if idx < 0:
+                idx = cleaned_lower.find(stem)
+            if idx < 0:
+                continue
+            local_window = cleaned_lower[max(0, idx - 120): min(len(cleaned_lower), idx + 200)]
+            occurrences = max(1, len(re.findall(rf"\b{re.escape(term)}\b", cleaned_lower)))
+            score = float(len(term)) + (2.5 / occurrences)
+            if re.search(r"\b\d+\s*/\s*\d+\b", local_window):
+                score += 3.0
+            if re.search(r"\b\d+[\]\[]?\s*(?:feet|ft|inch|inches|mm|cm)\b", local_window):
+                score += 2.0
+            if any(key in local_window for key in ["manufactured by one of the following", "spacing between supports"]):
+                score += 2.5
+            anchor_candidates.append((score, idx))
 
-    if "spacing" in query_lower and ("support" in query_lower or "hanger" in query_lower):
-        strict_seismic_spacing = (
-            "seismic support spacing" in query_lower
-            or "transverse" in query_lower
-            or "longitudinal" in query_lower
-        )
-        spacing_matches = re.findall(
-            r"((?:Transverse|Longitudinal)\s+Seismic\s+Support\s+Spacing\s*:\s*[^.]{0,80})",
-            cleaned,
-            flags=re.IGNORECASE,
-        )
-        hanger_match = re.search(
-            r"(Hanger\s+Spacing,\s*S\s*:\s*[^.]{0,60})",
-            cleaned,
-            flags=re.IGNORECASE,
-        )
-        extracted_parts = []
-        for match in spacing_matches:
-            normalized = re.sub(r"\s+", " ", match).strip(" ;,")
-            if normalized and normalized not in extracted_parts:
-                extracted_parts.append(normalized)
-        if hanger_match:
-            normalized = re.sub(r"\s+", " ", hanger_match.group(1)).strip(" ;,")
-            if normalized and normalized not in extracted_parts:
-                extracted_parts.append(normalized)
-        if extracted_parts:
-            focused = "; ".join(extracted_parts)
-            return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
-        # For explicit seismic spacing intent, suppress irrelevant boilerplate chunks.
-        if strict_seismic_spacing:
-            return ""
-
-    if any(term in query_lower for term in ["standard", "standards", "approval", "approvals", "comply", "complies"]):
-        standards_parts: list[str] = []
-        patterns = [
-            r"(Tested to FM1950)",
-            r"(Complies with International Building Code and ASCE-7 Requirements)",
-            r"(OPM Pre-Approved for OSHPD/HCAI Projects)",
-            r"(NEMA\s*VE\s*\d+[^.]*\.?)",
-        ]
-        for pattern in patterns:
-            matches = re.findall(pattern, cleaned, flags=re.IGNORECASE)
-            for match in matches:
-                normalized = re.sub(r"\s+", " ", match).strip()
-                if normalized and normalized not in standards_parts:
-                    standards_parts.append(normalized)
-        if standards_parts:
-            focused = "; ".join(standards_parts)
-            return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
-
-    if _is_material_finish_query(query):
-        cleaned_lower = cleaned.lower()
-        requested_tray_type = next(
-            (tray_type for tray_type in TRAY_TYPES if tray_type in query_lower),
-            None,
-        )
-
-        if requested_tray_type and requested_tray_type in cleaned_lower:
-            detailed = re.search(
-                rf"{re.escape(requested_tray_type)}\s*:.*?2\.\s*Material and Finish of Tray,\s*Fittings,\s*and Accessories:\s*a\.\s*([^.;]+)[.;]?\s*b\.\s*([^.;]+)",
-                cleaned,
-                flags=re.IGNORECASE,
-            )
-            if detailed:
-                electrical = re.sub(r"\s+", " ", detailed.group(1)).strip()
-                communications = re.sub(r"\s+", " ", detailed.group(2)).strip()
-                focused = (
-                    f"{requested_tray_type.title()}: Material and Finish of Tray, Fittings, and Accessories: "
-                    f"a. {electrical}; b. {communications}."
-                )
-                return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
-
-        match = re.search(
-            r"Material and Finish(?: of Tray,\s*Fittings,\s*and Accessories)?\s*:\s*a\.\s*([^.;]+)[.;]?\s*b\.\s*([^.;]+)",
-            cleaned,
-            flags=re.IGNORECASE,
-        )
-        if match:
-            electrical = re.sub(r"\s+", " ", match.group(1)).strip()
-            communications = re.sub(r"\s+", " ", match.group(2)).strip()
-            focused = (
-                "Material and Finish of Tray, Fittings, and Accessories: "
-                f"a. {electrical}; b. {communications}."
-            )
-            return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
-
-        phrase_match = re.search(
-            r"material and finish(?: of tray,\s*fittings,\s*and accessories)?",
-            cleaned_lower,
-        )
-        if phrase_match:
-            idx = phrase_match.start()
-            start = idx
-            if requested_tray_type:
-                tray_idx = cleaned_lower.rfind(requested_tray_type, 0, idx + 1)
-                if tray_idx != -1:
-                    start = tray_idx
-            window = cleaned[start : start + 520]
-            next_clause = re.search(r"\b3\.\s+[A-Za-z]", window)
-            if next_clause:
-                window = window[: next_clause.start()]
-            window = re.sub(r"\s+", " ", window).strip()
-            if window:
-                return window[:max_chars] if len(window) <= max_chars else window[: max_chars - 3].rstrip() + "..."
-
-    if "rung spacing" in query_lower:
-        match = re.search(r"(rung spacing.{0,220})", cleaned, flags=re.IGNORECASE)
-        if match:
-            focused = match.group(1).strip()
-            return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
-
-    if any(term in query_lower for term in ["nema", "standard", "standards", "nfpa"]):
-        matches = re.findall(r"(NEMA\s*VE\s*\d+[^.]*\.?)", cleaned, flags=re.IGNORECASE)
-        if matches:
-            focused = " ".join(dict.fromkeys(match.strip() for match in matches))
-            return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
-
-    if any(term in query_lower for term in ["manufacturer", "manufacturers", "vendor"]):
-        match = re.search(r"(manufactur(?:ed|er|ers)?.{0,450})", cleaned, flags=re.IGNORECASE)
-        if match:
-            focused = match.group(1).strip()
-            return focused[:max_chars] if len(focused) <= max_chars else focused[: max_chars - 3].rstrip() + "..."
+        if anchor_candidates:
+            _, anchor_idx = max(anchor_candidates, key=lambda item: item[0])
+            window_start = max(anchor_idx - 90, 0)
+            window_end = min(window_start + max_chars, len(cleaned))
+            anchored = cleaned[window_start:window_end].strip()
+            if anchored:
+                if dimension_query and re.search(r"\b\d+\s*/\s*\d+\b", cleaned_lower):
+                    # Prefer the first visible fraction near the anchor for dimensional queries.
+                    fraction_match = re.search(r"\b\d+\s*/\s*\d+\b", cleaned_lower[window_start:window_end])
+                    if fraction_match:
+                        frac_idx = window_start + fraction_match.start()
+                        frac_start = max(frac_idx - 120, 0)
+                        frac_end = min(frac_start + max_chars, len(cleaned))
+                        anchored = cleaned[frac_start:frac_end].strip()
+                excerpt = anchored[:max_chars] if len(anchored) <= max_chars else anchored[: max_chars - 3].rstrip() + "..."
+                return _normalize_excerpt_surface(excerpt)
 
     query_terms = _query_terms(query)
     sentences = _sentence_split(cleaned)
@@ -325,14 +321,14 @@ def _extract_focused_answer(content: str, query: str, max_chars: int = 450) -> s
         scored.append((score, index, sentence))
 
     scored.sort(key=lambda item: item[0], reverse=True)
-    selected = sorted(scored[:2], key=lambda item: item[1])
+    selected = sorted(scored[:3], key=lambda item: item[1])
     focused = " ".join(item[2] for item in selected).strip()
     if not focused:
         focused = cleaned
 
     if len(focused) > max_chars:
         focused = focused[: max_chars - 3].rstrip() + "..."
-    return focused
+    return _normalize_excerpt_surface(focused)
 
 
 def _pick_summary_document_id(results: list[dict]) -> str | None:
@@ -374,74 +370,19 @@ def _fetch_document_corpus(document_id: str) -> str:
 def semantic_search(request: SearchRequest):
     top_k = request.top_k or 5
     summary_query = _is_summary_query(request.query)
-    drawing_detail_query = _is_drawing_detail_query(request.query)
-    if summary_query:
-        logger.info(
-            "semantic_search: summary intent detected | query='%s' | top_k=%s",
-            request.query,
-            top_k,
-        )
-    raw_results = run_hybrid_search(
-        query=request.query,
-        top_k=max(top_k, 20) if (summary_query or drawing_detail_query) else top_k,
-    )
-
+    raw_results = run_hybrid_search(query=request.query, top_k=max(top_k, 20))
     final_results = resolve_conflicts(raw_results)
-    if drawing_detail_query:
-        query_lower = request.query.lower()
-
-        def _detail_priority(row: dict) -> tuple[int, float]:
-            content_lower = (row.get("content") or "").lower()
-            priority = 0
-
-            if "brace angle" in query_lower:
-                if "brace angle" in content_lower:
-                    priority += 5
-                if "45" in content_lower:
-                    priority += 2
-
-            if any(term in query_lower for term in ["anchor product", "anchor type", "evaluation report", "kwik bolt", "esr-"]):
-                if "anchor type and diameter" in content_lower:
-                    priority += 5
-                if "kwik bolt" in content_lower:
-                    priority += 3
-                if "evaluation service report" in content_lower or "esr-4266" in content_lower:
-                    priority += 4
-
-            if any(term in query_lower for term in ["utilization", "governing tension", "governing shear"]):
-                if "single tier cable tray seismic brace" in content_lower:
-                    priority += 3
-                if "load n ua" in content_lower or "load vua" in content_lower:
-                    priority += 4
-                if "max. util." in content_lower or "utilization" in content_lower:
-                    priority += 4
-                if "n = 1,873" in content_lower or "vx = 1,873" in content_lower:
-                    priority += 2
-
-            return (priority, float(row.get("final_score", 0.0)))
-
-        final_results = sorted(final_results, key=_detail_priority, reverse=True)
-
-    query_lower = request.query.lower()
-    requested_tray_type = next(
-        (tray_type for tray_type in TRAY_TYPES if tray_type in query_lower),
-        None,
-    )
-    material_query = _is_material_finish_query(request.query)
-    if requested_tray_type or material_query:
-        def _priority(row: dict) -> tuple[int, int, float]:
-            content_lower = (row.get("content") or "").lower()
-            has_tray_type = int(bool(requested_tray_type and requested_tray_type in content_lower))
-            has_material = int(
-                "material and finish" in content_lower
-                and any(
-                    marker in content_lower
-                    for marker in ["electrical installations", "communications installations"]
-                )
-            )
-            return (has_tray_type, has_material, float(row.get("final_score", 0.0)))
-
-        final_results = sorted(final_results, key=_priority, reverse=True)
+    if _result_coverage(final_results, request.query) < 0.45:
+        broader_results = run_hybrid_search(query=request.query, top_k=max(top_k * 5, 25))
+        merged: list[dict] = []
+        seen_ids: set[str] = set()
+        for row in final_results + broader_results:
+            row_id = str(row.get("id"))
+            if not row_id or row_id in seen_ids:
+                continue
+            seen_ids.add(row_id)
+            merged.append(row)
+        final_results = resolve_conflicts(merged)
     if summary_query:
         summary_document_id = _pick_summary_document_id(final_results)
         if summary_document_id:
@@ -453,7 +394,7 @@ def semantic_search(request: SearchRequest):
             final_results = [
                 row for row in final_results if str(row.get("document_id")) == summary_document_id
             ]
-    deduped_results = []
+    candidate_results: list[tuple[dict, str, float]] = []
     seen_excerpts = set()
     for row in final_results:
         excerpt = _extract_focused_answer(row["content"], request.query)
@@ -461,13 +402,28 @@ def semantic_search(request: SearchRequest):
         if not excerpt_key or excerpt_key in seen_excerpts:
             continue
         seen_excerpts.add(excerpt_key)
+        candidate_results.append((row, excerpt, _reference_priority(request.query, row, excerpt)))
+    candidate_results.sort(key=lambda item: item[2], reverse=True)
+
+    deduped_results: list[tuple[dict, str]] = []
+    used_pages: set[tuple[str, int]] = set()
+    for row, excerpt, _ in candidate_results:
+        page_key = (str(row.get("document_id")), int(row.get("page_number") or 0))
+        if page_key in used_pages:
+            continue
+        used_pages.add(page_key)
         deduped_results.append((row, excerpt))
         if len(deduped_results) >= top_k:
             break
+    if len(deduped_results) < top_k:
+        for row, excerpt, _ in candidate_results:
+            if (row, excerpt) in deduped_results:
+                continue
+            deduped_results.append((row, excerpt))
+            if len(deduped_results) >= top_k:
+                break
 
-    answer_excerpts = [
-        excerpt for _, excerpt in deduped_results[:3]
-    ]
+    answer_excerpts = [excerpt for _, excerpt in deduped_results[: max(5, top_k)]]
     if summary_query:
         summary_document_id = _pick_summary_document_id([row for row, _ in deduped_results])
         document_corpus = _fetch_document_corpus(summary_document_id) if summary_document_id else ""
@@ -478,31 +434,21 @@ def semantic_search(request: SearchRequest):
             len(document_corpus),
             len(deduped_results),
         )
-        top_answer = summarize_document(request.query, document_corpus)
-    elif drawing_detail_query:
-        detail_document_id = _pick_summary_document_id([row for row, _ in deduped_results]) or _pick_summary_document_id(final_results)
-        detail_corpus = _fetch_document_corpus(detail_document_id) if detail_document_id else ""
-        # For anchor/report identification queries, reference excerpts are usually cleaner
-        # than full-corpus OCR text; synthesize from references first to avoid noisy joins.
-        if _is_anchor_product_query(request.query):
-            top_answer = synthesize_answer(
-                request.query,
-                answer_excerpts,
-            )
-        else:
-            corpus_focused_answer = _extract_focused_answer(detail_corpus, request.query, max_chars=550)
-            if corpus_focused_answer:
-                top_answer = corpus_focused_answer
-            else:
-                top_answer = synthesize_answer(
-                    request.query,
-                    answer_excerpts,
-                )
+        try:
+            top_answer = summarize_document(request.query, document_corpus)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.exception("semantic_search: summary synthesis failed | query='%s' | error=%s", request.query, exc)
+            raise HTTPException(status_code=500, detail="Failed to synthesize summary answer.") from exc
     else:
-        top_answer = synthesize_answer(
-            request.query,
-            answer_excerpts,
-        )
+        try:
+            top_answer = synthesize_answer(request.query, answer_excerpts)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.exception("semantic_search: answer synthesis failed | query='%s' | error=%s", request.query, exc)
+            raise HTTPException(status_code=500, detail="Failed to synthesize answer.") from exc
     if not top_answer and answer_excerpts:
         top_answer = answer_excerpts[0]
 

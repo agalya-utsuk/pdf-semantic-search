@@ -1,5 +1,6 @@
 import re
 import uuid
+import os
 
 from app.core.database import DBSession
 from app.models.content_block import ContentBlock
@@ -24,6 +25,13 @@ def _sanitize_text(value: str) -> str:
 
 def _normalize_whitespace(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
+
+
+def _env_flag(name: str, default: bool = False) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _bbox_sort_key(bbox) -> tuple[float, float]:
@@ -136,11 +144,16 @@ def run_semantic_chunking(document_id: uuid.UUID | str):
         sections_by_code = {section.section_code: section for section in sections}
         current_section = sections_by_code.get("0") or _ensure_default_section(db, document.id)
 
+        indexed_block_types = ["PARAGRAPH", "TABLE"]
+        # Keep existing behavior unless explicitly enabled.
+        if _env_flag("ENABLE_OCR_IN_SEARCH", False):
+            indexed_block_types.append("OCR_TEXT")
+
         blocks = (
             db.query(ContentBlock, Page)
             .join(Page, Page.id == ContentBlock.page_id)
             .filter(Page.document_id == document.id)
-            .filter(ContentBlock.block_type.in_(["PARAGRAPH", "TABLE"]))
+            .filter(ContentBlock.block_type.in_(indexed_block_types))
             .order_by(Page.page_number)
             .all()
         )

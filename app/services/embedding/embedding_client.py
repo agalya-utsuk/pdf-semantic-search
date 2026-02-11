@@ -51,6 +51,9 @@ def get_active_embedding_model_name() -> str:
 
 
 def embed(text: str) -> list[float]:
+    if not text or not isinstance(text, str) or not text.strip():
+        return [0.0] * EMBEDDING_DIMENSIONS
+
     openai_key = _get_openai_key()
     if not openai_key:
         # Token-hash fallback preserves lexical similarity when API credentials are unavailable.

@@ -1,10 +1,10 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 
 
 class SearchRequest(BaseModel):
-    query: str
-    top_k: Optional[int] = 5
+    query: str = Field(..., min_length=1)
+    top_k: Optional[int] = Field(default=5, ge=1, le=100)
 
 
 class ReferenceScores(BaseModel):

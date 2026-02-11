@@ -22,7 +22,22 @@ The app uses PostgreSQL with `pgvector`.
 DATABASE_URL="postgresql+psycopg2://<user>:<password>@<host>:5432/<db_name>"
 OPENAI_API_KEY="<your_openai_api_key>"
 OPENAI_CHAT_MODEL="gpt-4o-mini"
+ENABLE_IMAGE_OCR="false"
+ENABLE_OCR_IN_SEARCH="false"
 ```
+
+OCR controls (all optional, default-safe):
+
+- `ENABLE_IMAGE_OCR`: when `true`, ingestion attempts OCR and stores `OCR_TEXT` blocks.
+- `ENABLE_OCR_IN_SEARCH`: when `true`, semantic chunking includes `OCR_TEXT` in indexed chunks.
+- `OCR_DPI` (default `220`), `OCR_MIN_CONFIDENCE` (default `45`), `OCR_MAX_CHARS_PER_PAGE` (default `6000`).
+- `TESSERACT_CMD` (optional): explicit path to tesseract binary (example: `/opt/homebrew/bin/tesseract` on Apple Silicon).
+
+Notes:
+
+- Existing behavior remains unchanged with defaults (`false` / `false`).
+- OCR requires local Tesseract runtime installed on your machine.
+  - macOS (Homebrew): `brew install tesseract`
 
 ### 3) Start FastAPI
 
@@ -71,6 +86,34 @@ What the script does:
 1. Ingests the PDF into document/page/content-block tables
 2. Runs semantic chunking for that document
 3. Generates embeddings for chunks
+
+## OCR Regression Smoke Test
+
+Run this script to validate that enabling OCR does not change existing indexing behavior unless OCR indexing is explicitly turned on.
+
+```bash
+python3 -m scripts.ocr_regression_smoke \
+  "<pdf_path>" \
+  "<document_name>" \
+  "<document_type>" \
+  "<discipline>" \
+  <authority_level>
+```
+
+What it checks:
+
+- Baseline: `ENABLE_IMAGE_OCR=false`, `ENABLE_OCR_IN_SEARCH=false`
+- OCR ingest-only: `ENABLE_IMAGE_OCR=true`, `ENABLE_OCR_IN_SEARCH=false`
+- OCR indexed: `ENABLE_IMAGE_OCR=true`, `ENABLE_OCR_IN_SEARCH=true`
+
+Pass criteria:
+
+- Chunk count is unchanged between baseline and OCR ingest-only.
+- OCR indexed chunk count is not less than baseline.
+
+Optional:
+
+- Add `--expect-ocr-text` to fail if OCR does not produce any `OCR_TEXT` blocks.
 
 ## FastAPI Semantic Search Example
 
