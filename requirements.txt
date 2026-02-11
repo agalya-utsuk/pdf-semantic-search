@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+sqlalchemy>=2.0
+psycopg2-binary
+alembic
+pgvector
+pydantic
+python-dotenv
+pymupdf 
+pillow 
+pytesseract 
+camelot-py
+openai
+pytest
