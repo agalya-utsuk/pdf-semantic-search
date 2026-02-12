@@ -1,9 +1,13 @@
 import re
+import logging
+from collections import Counter
 
 from sqlalchemy import text
 
 from app.core.database import DBSession
 from app.services.embedding.embedding_client import embed
+
+logger = logging.getLogger("uvicorn.error")
 
 
 VECTOR_SQL = """
@@ -82,7 +86,8 @@ SELECT
     ) AS combined_score,
     d.document_name,
     d.document_type,
-    p.page_number
+    p.page_number,
+    p.page_type
 FROM scored
 JOIN semantic_chunks sc ON sc.id = scored.chunk_id
 JOIN documents d ON d.id = sc.document_id
@@ -257,6 +262,30 @@ def _expand_query(query: str) -> str:
     # Keep retrieval grounded in the user query; no domain-specific hardcoded expansions.
     return query
 
+
+def _is_table_like_content(content: str) -> bool:
+    text = (content or "").lower()
+    if not text:
+        return False
+    if any(marker in text for marker in ["load", "capacity", "utilization", "status"]) and re.search(r"\b\d[\d,./]*\b", text):
+        return True
+    if re.search(r"\b(?:n|v)\s*=\s*\d", text):
+        return True
+    return False
+
+
+def _evidence_source(row: dict) -> str:
+    content = row.get("content") or ""
+    page_type = str(row.get("page_type") or "").upper()
+    if _is_table_like_content(content):
+        return "TABLE"
+    if page_type == "IMAGE":
+        return "IMAGE"
+    if "figure " in content.lower() or "fig." in content.lower():
+        return "IMAGE"
+    return "TEXT"
+
+
 def run_hybrid_search(query: str, top_k: int = 5):
     db = DBSession()
     try:
@@ -271,27 +300,46 @@ def run_hybrid_search(query: str, top_k: int = 5):
                 "top_k": max(top_k * 30, 180),
             }
         ).mappings().all()
+        raw_rows = [dict(row) for row in results]
+        source_counts = Counter(_evidence_source(row) for row in raw_rows)
+        logger.info(
+            "hybrid_search: pre-rerank retrieved | query='%s' | candidates=%s | sources=%s",
+            query,
+            len(raw_rows),
+            dict(source_counts),
+        )
+        for idx, row in enumerate(raw_rows[:5], start=1):
+            logger.info(
+                "hybrid_search: pre-rerank top%s | source=%s | page=%s | chunk_id=%s | combined=%.3f | vector=%.3f | keyword=%.3f | term=%.3f",
+                idx,
+                _evidence_source(row),
+                row.get("page_number"),
+                row.get("id"),
+                float(row.get("combined_score") or 0.0),
+                float(row.get("similarity") or 0.0),
+                float(row.get("keyword_score") or 0.0),
+                float(row.get("term_score") or 0.0),
+            )
 
         reranked = []
-        for row in results:
-            row_dict = dict(row)
-            lexical_overlap = _token_overlap(query, row["content"] or "")
-            anchor_bonus = _rare_term_bonus(query, row["content"] or "")
-            dimension_bonus = _dimension_bonus(query, row["content"] or "")
-            intent_bonus = _intent_bonus(query, row["content"] or "")
-            noise_penalty = _noise_penalty(row["content"] or "")
+        for row_dict in raw_rows:
+            lexical_overlap = _token_overlap(query, row_dict["content"] or "")
+            anchor_bonus = _rare_term_bonus(query, row_dict["content"] or "")
+            dimension_bonus = _dimension_bonus(query, row_dict["content"] or "")
+            intent_bonus = _intent_bonus(query, row_dict["content"] or "")
+            noise_penalty = _noise_penalty(row_dict["content"] or "")
             vector_weight = 0.05 if lexical_overlap >= 0.2 else 0.35
             coverage_penalty = 0.0
             query_term_count = len(_query_terms(query))
             if query_term_count >= 7 and lexical_overlap < 0.25:
                 coverage_penalty = 0.20
             score = (
-                (row["combined_score"] * 0.15)
+                (row_dict["combined_score"] * 0.15)
                 + (lexical_overlap * 0.55)
                 + (anchor_bonus * 0.05)
                 + (dimension_bonus * 0.10)
                 + (intent_bonus * 0.15)
-                + (row["similarity"] * vector_weight)
+                + (row_dict["similarity"] * vector_weight)
                 - noise_penalty
                 - coverage_penalty
             )
@@ -326,6 +374,24 @@ def run_hybrid_search(query: str, top_k: int = 5):
             else:
                 confidence = (row["final_score"] - min_score) / score_span
             row["confidence"] = float(max(0.0, min(1.0, confidence)))
+
+        selected_source_counts = Counter(_evidence_source(row) for row in selected_rows)
+        logger.info(
+            "hybrid_search: post-rerank selected | query='%s' | selected=%s | sources=%s",
+            query,
+            len(selected_rows),
+            dict(selected_source_counts),
+        )
+        for idx, row in enumerate(selected_rows, start=1):
+            logger.info(
+                "hybrid_search: post-rerank rank%s | source=%s | page=%s | chunk_id=%s | final=%.3f | conf=%.3f",
+                idx,
+                _evidence_source(row),
+                row.get("page_number"),
+                row.get("id"),
+                float(row.get("final_score") or 0.0),
+                float(row.get("confidence") or 0.0),
+            )
 
         return selected_rows
     finally:
