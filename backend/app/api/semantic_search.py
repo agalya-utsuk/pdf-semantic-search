@@ -15,6 +15,10 @@ from app.schemas.search import (
 from app.services.answering.paraphrase_service import summarize_document, synthesize_answer
 from app.services.retrieval.hybrid_search import run_hybrid_search
 from app.services.retrieval.conflict_resolver import resolve_conflicts
+from app.services.storage.file_index_store import (
+    is_file_based_mode_enabled,
+    load_document_corpus,
+)
 
 router = APIRouter(prefix="/semantic-search", tags=["Semantic Search"])
 logger = logging.getLogger("uvicorn.error")
@@ -350,6 +354,9 @@ def _pick_summary_document_id(results: list[dict]) -> str | None:
 
 
 def _fetch_document_corpus(document_id: str) -> str:
+    if is_file_based_mode_enabled():
+        return load_document_corpus(document_id)
+
     db = DBSession()
     try:
         rows = (
@@ -369,6 +376,12 @@ def _fetch_document_corpus(document_id: str) -> str:
 @router.post("/", response_model=SearchResponse)
 def semantic_search(request: SearchRequest):
     top_k = request.top_k or 5
+    logger.info(
+        "semantic_search: retrieval backend selected | backend=%s | query='%s' | top_k=%s",
+        "FILE" if is_file_based_mode_enabled() else "DB",
+        request.query,
+        top_k,
+    )
     summary_query = _is_summary_query(request.query)
     raw_results = run_hybrid_search(query=request.query, top_k=max(top_k, 20))
     final_results = resolve_conflicts(raw_results)

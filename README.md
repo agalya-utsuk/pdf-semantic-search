@@ -31,6 +31,9 @@ OPENAI_API_KEY="<your_openai_api_key>"
 OPENAI_CHAT_MODEL="gpt-4o-mini"
 ENABLE_IMAGE_OCR="false"
 ENABLE_OCR_IN_SEARCH="false"
+INGESTION_RETRIEVAL_FILE_BASED="false"
+# Optional custom directory for file artifacts (default: backend/generated/ingestion_runs)
+# INGESTION_RETRIEVAL_FILE_BASED_DIR="ingestion_runs"
 ```
 
 OCR controls (all optional, default-safe):
@@ -43,6 +46,9 @@ OCR controls (all optional, default-safe):
 Notes:
 
 - Existing behavior remains unchanged with defaults (`false` / `false`).
+- File-based ingestion/retrieval is opt-in via `INGESTION_RETRIEVAL_FILE_BASED=true`.
+  - When enabled, each ingestion pipeline run writes local artifact files (ingestion/chunks/embeddings).
+  - Semantic search reads from these local files instead of DB rows.
 - OCR requires local Tesseract runtime installed on your machine.
   - macOS (Homebrew): `brew install tesseract`
 
@@ -97,6 +103,12 @@ What the script does:
 2. Runs semantic chunking for that document
 3. Generates embeddings for chunks
 
+When `INGESTION_RETRIEVAL_FILE_BASED=true`, the same three steps run without DB writes:
+
+1. `ingestion.json` is written for the run (document/pages/content blocks)
+2. `chunks.json` is written for the run (semantic chunks + numeric entities)
+3. `embeddings.json` is written for the run (chunk embeddings)
+
 ## OCR Regression Smoke Test
 
 Run this script to validate that enabling OCR does not change existing indexing behavior unless OCR indexing is explicitly turned on.
@@ -125,6 +137,34 @@ Pass criteria:
 Optional:
 
 - Add `--expect-ocr-text` to fail if OCR does not produce any `OCR_TEXT` blocks.
+
+## DB vs File Retrieval Parity
+
+Use this script to compare retrieval output parity between DB mode and file-based mode for the same queries:
+
+```bash
+cd backend
+python3 -m scripts.compare_retrieval_modes --top-k 5
+```
+
+Optional:
+
+- `--queries-file <path>`: JSON array of query strings
+- `--max-queries <n>`: run only first `n` queries
+- `--output <path>`: output report path (default `logs/retrieval_mode_parity_report.json`)
+- `--force-local-embedding`: skip OpenAI calls and use local hash embeddings for comparison runs
+
+The report includes:
+
+- average top-k overlap (%) between DB and file-based chunk IDs
+- top-1 match rate (%)
+- per-query chunk-id overlap details
+
+Important:
+
+- This script expects file-based artifacts (`chunks.json`, `embeddings.json`) to already exist.
+- If `file_chunk_ids` are empty, ingest at least once with `INGESTION_RETRIEVAL_FILE_BASED=true` and rerun:
+  - `python3 -m scripts.run_full_pipeline "<pdf_path>" "<document_name>" "<document_type>" "<discipline>" <authority_level>`
 
 ## FastAPI Semantic Search Example
 

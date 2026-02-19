@@ -41,14 +41,15 @@ def run_pipeline(
     print(f"PDF: {pdf_path}")
 
     print("Step 1/3: ingesting PDF")
-    ingest_pdf(
+    document_id = ingest_pdf(
         pdf_path=pdf_path,
         document_name=document_name,
         document_type=document_type,
         discipline=discipline,
         priority=authority_level,
     )
-    document_id = _fetch_ingested_document_id(pdf_path, document_name, document_type)
+    if not document_id:
+        document_id = _fetch_ingested_document_id(pdf_path, document_name, document_type)
     print(f"Ingestion complete. document_id={document_id}")
 
     print("Step 2/3: semantic chunking")

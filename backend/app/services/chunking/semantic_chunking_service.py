@@ -13,6 +13,11 @@ from app.models.semantic_chunk import SemanticChunk
 from app.services.chunking.numeric_extractor import extract_numeric_entities
 from app.services.chunking.rule_engine import detect_chunk_type
 from app.services.pdf_ingestion.section_detector import detect_section
+from app.services.storage.file_index_store import (
+    is_file_based_mode_enabled,
+    load_latest_ingestion_artifacts,
+    write_chunk_artifacts,
+)
 
 MAX_CHUNK_LENGTH = 900
 MIN_CHUNK_LENGTH = 300
@@ -128,6 +133,10 @@ def _clear_existing_semantic_data(db, document_id: uuid.UUID) -> None:
 
 
 def run_semantic_chunking(document_id: uuid.UUID | str):
+    if is_file_based_mode_enabled():
+        _run_semantic_chunking_file_based(document_id)
+        return
+
     db = DBSession()
     try:
         document = db.query(Document).filter(Document.id == document_id).first()
@@ -244,6 +253,168 @@ def run_semantic_chunking(document_id: uuid.UUID | str):
         db.commit()
     finally:
         db.close()
+
+
+def _run_semantic_chunking_file_based(document_id: uuid.UUID | str) -> None:
+    ingestion_payload = load_latest_ingestion_artifacts(str(document_id))
+    if not ingestion_payload:
+        raise ValueError(f"Document not found in file-based ingestion artifacts: {document_id}")
+
+    document = ingestion_payload.get("document") or {}
+    pages = ingestion_payload.get("pages") or []
+    sections = ingestion_payload.get("sections") or []
+    content_blocks = ingestion_payload.get("content_blocks") or []
+    if str(document.get("id", "")).strip() != str(document_id).strip():
+        raise ValueError(f"Document mismatch for file-based chunking: {document_id}")
+
+    sections_by_code: dict[str, dict] = {}
+    for section in sections:
+        section_code = str(section.get("section_code") or "").strip()
+        if section_code:
+            sections_by_code[section_code] = section
+
+    current_section = sections_by_code.get("0")
+    if not current_section:
+        current_section = {
+            "id": str(uuid.uuid4()),
+            "document_id": str(document.get("id")),
+            "section_code": "0",
+            "section_title": "Unsectioned Content",
+            "section_type": "SECTION",
+            "parent_section_id": None,
+        }
+        sections_by_code["0"] = current_section
+
+    indexed_block_types = ["PARAGRAPH", "TABLE"]
+    if _env_flag("ENABLE_OCR_IN_SEARCH", False):
+        indexed_block_types.append("OCR_TEXT")
+
+    pages_by_id = {str(page.get("id")): page for page in pages}
+    blocks: list[tuple[dict, dict]] = []
+    for block in content_blocks:
+        if str(block.get("block_type", "")).upper() not in indexed_block_types:
+            continue
+        page = pages_by_id.get(str(block.get("page_id")))
+        if not page:
+            continue
+        blocks.append((block, page))
+    blocks = sorted(
+        blocks,
+        key=lambda item: (int(item[1].get("page_number") or 0), *_bbox_sort_key(item[0].get("bbox"))),
+    )
+
+    chunks: list[dict] = []
+    numeric_entities: list[dict] = []
+    buffer = ""
+    buffer_page_id = None
+    authority_level = int(document.get("governing_priority") or 0)
+    discipline = str(document.get("discipline") or "ELECTRICAL")
+
+    def persist_chunk(section_id: str, page_id: str | None, text: str) -> None:
+        for split_text in _split_long_text(text):
+            clean_text = _sanitize_text(split_text)
+            normalized_content = _normalize_whitespace(clean_text).lower()
+            if not normalized_content:
+                continue
+            chunk_id = str(uuid.uuid4())
+            chunk_type = detect_chunk_type(clean_text)
+            chunks.append(
+                {
+                    "id": chunk_id,
+                    "document_id": str(document.get("id")),
+                    "section_id": section_id,
+                    "page_id": page_id,
+                    "chunk_type": chunk_type,
+                    "discipline": discipline,
+                    "intent": chunk_type.lower(),
+                    "content": clean_text,
+                    "normalized_content": normalized_content,
+                    "authority_level": authority_level,
+                }
+            )
+            for entity in extract_numeric_entities(clean_text):
+                numeric_entities.append(
+                    {
+                        "id": str(uuid.uuid4()),
+                        "chunk_id": chunk_id,
+                        "entity_name": "numeric_value",
+                        "value": entity["value"],
+                        "unit": entity["unit"] or "",
+                        "comparator": "=",
+                        "context": _sanitize_text(entity["context"]),
+                    }
+                )
+
+    for block, page in blocks:
+        raw_text = block.get("text") or ""
+        normalized_text = _normalize_whitespace(_sanitize_text(raw_text))
+        if not normalized_text:
+            continue
+
+        section_info = detect_section(normalized_text, float(block.get("font_size") or 0.0))
+        if section_info:
+            if len(buffer) >= MIN_CHUNK_LENGTH:
+                persist_chunk(
+                    section_id=str(current_section["id"]),
+                    page_id=buffer_page_id or str(page.get("id")),
+                    text=buffer,
+                )
+                buffer = ""
+
+            detected_code = section_info["section_code"]
+            if detected_code not in sections_by_code:
+                sections_by_code[detected_code] = {
+                    "id": str(uuid.uuid4()),
+                    "document_id": str(document.get("id")),
+                    "section_code": detected_code,
+                    "section_title": section_info["section_title"],
+                    "section_type": "SECTION",
+                    "parent_section_id": None,
+                }
+            current_section = sections_by_code[detected_code]
+            continue
+
+        if not buffer:
+            buffer_page_id = str(page.get("id"))
+            buffer = normalized_text
+        else:
+            candidate = f"{buffer} {normalized_text}"
+            if len(candidate) > MAX_CHUNK_LENGTH:
+                persist_chunk(
+                    section_id=str(current_section["id"]),
+                    page_id=buffer_page_id or str(page.get("id")),
+                    text=buffer,
+                )
+                tail = buffer[-CHUNK_OVERLAP_CHARS:].strip()
+                buffer = f"{tail} {normalized_text}".strip() if tail else normalized_text
+                buffer_page_id = str(page.get("id"))
+            else:
+                buffer = candidate
+
+        if len(buffer) >= MAX_CHUNK_LENGTH:
+            persist_chunk(
+                section_id=str(current_section["id"]),
+                page_id=buffer_page_id or str(page.get("id")),
+                text=buffer,
+            )
+            buffer = ""
+            buffer_page_id = None
+
+    if buffer.strip():
+        persist_chunk(
+            section_id=str(current_section["id"]),
+            page_id=buffer_page_id,
+            text=buffer,
+        )
+
+    write_chunk_artifacts(
+        run_id=str(ingestion_payload.get("run_id")),
+        document=document,
+        pages=pages,
+        sections=list(sections_by_code.values()),
+        chunks=chunks,
+        numeric_entities=numeric_entities,
+    )
 
 
 def _persist_chunk(db, document_id, section_id, page_id, text, authority_level: int):

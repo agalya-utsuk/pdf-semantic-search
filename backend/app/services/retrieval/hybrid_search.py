@@ -1,11 +1,16 @@
 import re
 import logging
+import math
 from collections import Counter
 
 from sqlalchemy import text
 
 from app.core.database import DBSession
 from app.services.embedding.embedding_client import embed
+from app.services.storage.file_index_store import (
+    is_file_based_mode_enabled,
+    load_all_chunk_runs,
+)
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -286,113 +291,252 @@ def _evidence_source(row: dict) -> str:
     return "TEXT"
 
 
+FILE_TERM_STOPWORDS = {
+    "what",
+    "which",
+    "where",
+    "when",
+    "with",
+    "from",
+    "into",
+    "used",
+    "this",
+    "that",
+    "these",
+    "those",
+    "cable",
+    "trays",
+    "tray",
+}
+
+
+def _cosine_similarity(left: list[float], right: list[float]) -> float:
+    if not left or not right:
+        return 0.0
+    size = min(len(left), len(right))
+    if size == 0:
+        return 0.0
+    dot = 0.0
+    left_norm = 0.0
+    right_norm = 0.0
+    for idx in range(size):
+        left_value = float(left[idx])
+        right_value = float(right[idx])
+        dot += left_value * right_value
+        left_norm += left_value * left_value
+        right_norm += right_value * right_value
+    if left_norm <= 0.0 or right_norm <= 0.0:
+        return 0.0
+    similarity = dot / math.sqrt(left_norm * right_norm)
+    return float(max(-1.0, min(1.0, similarity)))
+
+
+def _keyword_score(content: str, query_terms: set[str]) -> float:
+    if not query_terms:
+        return 0.0
+    lowered = (content or "").lower()
+    hits = sum(1 for term in query_terms if term in lowered)
+    return hits / max(len(query_terms), 1)
+
+
+def _term_score(content: str, query: str) -> float:
+    lowered_content = (content or "").lower()
+    terms = [
+        term
+        for term in re.findall(r"[a-z0-9]+", query.lower())
+        if len(term) > 3 and term not in FILE_TERM_STOPWORDS
+    ]
+    if not terms:
+        return 0.0
+    return float(sum(1 for term in terms if term in lowered_content))
+
+
+def _file_mode_candidates(query: str, top_k: int) -> list[dict]:
+    query_terms = _query_terms(query)
+    query_embedding = embed(query)
+    rows: list[dict] = []
+    for run in load_all_chunk_runs():
+        chunks_payload = run.get("chunks_payload") or {}
+        embeddings_payload = run.get("embeddings_payload") or {}
+        chunks = chunks_payload.get("chunks") or []
+        document = chunks_payload.get("document") or {}
+        pages = chunks_payload.get("pages") or []
+        pages_by_id = {str(page.get("id")): page for page in pages}
+
+        embeddings_by_chunk: dict[str, list[dict]] = {}
+        for embedding in embeddings_payload.get("chunk_embeddings", []):
+            if str(embedding.get("embedding_type")) not in {"CONTENT", "SECTION_CONTEXT"}:
+                continue
+            chunk_id = str(embedding.get("chunk_id"))
+            embeddings_by_chunk.setdefault(chunk_id, []).append(embedding)
+
+        for chunk in chunks:
+            chunk_id = str(chunk.get("id"))
+            content = str(chunk.get("content") or "")
+            if not chunk_id or not content:
+                continue
+
+            vector_similarity = 0.0
+            for embedding in embeddings_by_chunk.get(chunk_id, []):
+                vector_similarity = max(
+                    vector_similarity,
+                    _cosine_similarity(
+                        query_embedding,
+                        [float(value) for value in (embedding.get("embedding") or [])],
+                    ),
+                )
+
+            keyword_score = _keyword_score(content, query_terms)
+            term_score = _term_score(content, query)
+            combined_score = (
+                (vector_similarity * 0.55)
+                + (min(keyword_score, 1.0) * 0.25)
+                + (min(term_score / 6.0, 1.0) * 0.20)
+            )
+            page = pages_by_id.get(str(chunk.get("page_id"))) or {}
+            rows.append(
+                {
+                    "id": chunk_id,
+                    "document_id": str(document.get("id") or chunk.get("document_id") or ""),
+                    "content": content,
+                    "authority_level": int(chunk.get("authority_level") or 0),
+                    "similarity": float(vector_similarity),
+                    "keyword_score": float(keyword_score),
+                    "term_score": float(term_score),
+                    "combined_score": float(combined_score),
+                    "document_name": str(document.get("document_name") or ""),
+                    "document_type": str(document.get("document_type") or ""),
+                    "page_number": int(page.get("page_number") or 0),
+                    "page_type": str(page.get("page_type") or ""),
+                }
+            )
+    rows.sort(
+        key=lambda row: (
+            float(row.get("combined_score") or 0.0),
+            -int(row.get("authority_level") or 0),
+            float(row.get("similarity") or 0.0),
+        ),
+        reverse=True,
+    )
+    return rows[: max(top_k * 30, 180)]
+
+
 def run_hybrid_search(query: str, top_k: int = 5):
-    db = DBSession()
-    try:
-        expanded_query = _expand_query(query)
-        query_embedding = _to_pgvector_literal(embed(expanded_query))
+    expanded_query = _expand_query(query)
+    file_based_mode = is_file_based_mode_enabled()
+    logger.info(
+        "hybrid_search: retrieval backend selected | backend=%s | query='%s' | top_k=%s",
+        "FILE" if file_based_mode else "DB",
+        query,
+        top_k,
+    )
+    if file_based_mode:
+        raw_rows = _file_mode_candidates(expanded_query, top_k=top_k)
+    else:
+        db = DBSession()
+        try:
+            query_embedding = _to_pgvector_literal(embed(expanded_query))
+            results = db.execute(
+                text(VECTOR_SQL),
+                {
+                    "query_embedding": query_embedding,
+                    "query": expanded_query,
+                    "top_k": max(top_k * 30, 180),
+                },
+            ).mappings().all()
+            raw_rows = [dict(row) for row in results]
+        finally:
+            db.close()
 
-        results = db.execute(
-            text(VECTOR_SQL),
-            {
-                "query_embedding": query_embedding,
-                "query": expanded_query,
-                "top_k": max(top_k * 30, 180),
-            }
-        ).mappings().all()
-        raw_rows = [dict(row) for row in results]
-        source_counts = Counter(_evidence_source(row) for row in raw_rows)
-        logger.info(
-            "hybrid_search: pre-rerank retrieved | query='%s' | candidates=%s | sources=%s",
-            query,
-            len(raw_rows),
-            dict(source_counts),
+    source_counts = Counter(_evidence_source(row) for row in raw_rows)
+    logger.debug(
+        "hybrid_search: pre-rerank retrieved | query='%s' | candidates=%s | sources=%s",
+        query,
+        len(raw_rows),
+        dict(source_counts),
+    )
+    for idx, row in enumerate(raw_rows[:5], start=1):
+        logger.debug(
+            "hybrid_search: pre-rerank top%s | source=%s | page=%s | chunk_id=%s | combined=%.3f | vector=%.3f | keyword=%.3f | term=%.3f",
+            idx,
+            _evidence_source(row),
+            row.get("page_number"),
+            row.get("id"),
+            float(row.get("combined_score") or 0.0),
+            float(row.get("similarity") or 0.0),
+            float(row.get("keyword_score") or 0.0),
+            float(row.get("term_score") or 0.0),
         )
-        for idx, row in enumerate(raw_rows[:5], start=1):
-            logger.info(
-                "hybrid_search: pre-rerank top%s | source=%s | page=%s | chunk_id=%s | combined=%.3f | vector=%.3f | keyword=%.3f | term=%.3f",
-                idx,
-                _evidence_source(row),
-                row.get("page_number"),
-                row.get("id"),
-                float(row.get("combined_score") or 0.0),
-                float(row.get("similarity") or 0.0),
-                float(row.get("keyword_score") or 0.0),
-                float(row.get("term_score") or 0.0),
-            )
 
-        reranked = []
-        for row_dict in raw_rows:
-            lexical_overlap = _token_overlap(query, row_dict["content"] or "")
-            anchor_bonus = _rare_term_bonus(query, row_dict["content"] or "")
-            dimension_bonus = _dimension_bonus(query, row_dict["content"] or "")
-            intent_bonus = _intent_bonus(query, row_dict["content"] or "")
-            noise_penalty = _noise_penalty(row_dict["content"] or "")
-            vector_weight = 0.05 if lexical_overlap >= 0.2 else 0.35
-            coverage_penalty = 0.0
-            query_term_count = len(_query_terms(query))
-            if query_term_count >= 7 and lexical_overlap < 0.25:
-                coverage_penalty = 0.20
-            score = (
-                (row_dict["combined_score"] * 0.15)
-                + (lexical_overlap * 0.55)
-                + (anchor_bonus * 0.05)
-                + (dimension_bonus * 0.10)
-                + (intent_bonus * 0.15)
-                + (row_dict["similarity"] * vector_weight)
-                - noise_penalty
-                - coverage_penalty
-            )
-            row_dict["final_score"] = float(score)
-            reranked.append((score, row_dict))
-
-        reranked.sort(
-            key=lambda item: (
-                item[0],
-                item[1]["similarity"],
-                -item[1]["authority_level"],
-            ),
-            reverse=True,
+    reranked = []
+    for row_dict in raw_rows:
+        lexical_overlap = _token_overlap(query, row_dict["content"] or "")
+        anchor_bonus = _rare_term_bonus(query, row_dict["content"] or "")
+        dimension_bonus = _dimension_bonus(query, row_dict["content"] or "")
+        intent_bonus = _intent_bonus(query, row_dict["content"] or "")
+        noise_penalty = _noise_penalty(row_dict["content"] or "")
+        vector_weight = 0.05 if lexical_overlap >= 0.2 else 0.35
+        coverage_penalty = 0.0
+        query_term_count = len(_query_terms(query))
+        if query_term_count >= 7 and lexical_overlap < 0.25:
+            coverage_penalty = 0.20
+        score = (
+            (row_dict["combined_score"] * 0.15)
+            + (lexical_overlap * 0.55)
+            + (anchor_bonus * 0.05)
+            + (dimension_bonus * 0.10)
+            + (intent_bonus * 0.15)
+            + (row_dict["similarity"] * vector_weight)
+            - noise_penalty
+            - coverage_penalty
         )
-        selected_rows = [row for _, row in reranked[:top_k]]
-        if not selected_rows:
-            return selected_rows
+        row_dict["final_score"] = float(score)
+        reranked.append((score, row_dict))
 
-        # Generic diversity safeguard: preserve top semantic/vector evidence even when
-        # lexical reranking is dominant.
-        best_vector_row = max((item[1] for item in reranked), key=lambda row: float(row.get("similarity", 0.0)))
-        if top_k > 1 and best_vector_row not in selected_rows:
-            selected_rows[-1] = best_vector_row
-
-        max_score = max(row["final_score"] for row in selected_rows)
-        min_score = min(row["final_score"] for row in selected_rows)
-        score_span = max_score - min_score
-
-        for row in selected_rows:
-            if score_span <= 1e-9:
-                confidence = 1.0
-            else:
-                confidence = (row["final_score"] - min_score) / score_span
-            row["confidence"] = float(max(0.0, min(1.0, confidence)))
-
-        selected_source_counts = Counter(_evidence_source(row) for row in selected_rows)
-        logger.info(
-            "hybrid_search: post-rerank selected | query='%s' | selected=%s | sources=%s",
-            query,
-            len(selected_rows),
-            dict(selected_source_counts),
-        )
-        for idx, row in enumerate(selected_rows, start=1):
-            logger.info(
-                "hybrid_search: post-rerank rank%s | source=%s | page=%s | chunk_id=%s | final=%.3f | conf=%.3f",
-                idx,
-                _evidence_source(row),
-                row.get("page_number"),
-                row.get("id"),
-                float(row.get("final_score") or 0.0),
-                float(row.get("confidence") or 0.0),
-            )
-
+    reranked.sort(
+        key=lambda item: (
+            item[0],
+            item[1]["similarity"],
+            -item[1]["authority_level"],
+        ),
+        reverse=True,
+    )
+    selected_rows = [row for _, row in reranked[:top_k]]
+    if not selected_rows:
         return selected_rows
-    finally:
-        db.close()
+
+    best_vector_row = max((item[1] for item in reranked), key=lambda row: float(row.get("similarity", 0.0)))
+    if top_k > 1 and best_vector_row not in selected_rows:
+        selected_rows[-1] = best_vector_row
+
+    max_score = max(row["final_score"] for row in selected_rows)
+    min_score = min(row["final_score"] for row in selected_rows)
+    score_span = max_score - min_score
+
+    for row in selected_rows:
+        if score_span <= 1e-9:
+            confidence = 1.0
+        else:
+            confidence = (row["final_score"] - min_score) / score_span
+        row["confidence"] = float(max(0.0, min(1.0, confidence)))
+
+    selected_source_counts = Counter(_evidence_source(row) for row in selected_rows)
+    logger.info(
+        "hybrid_search: post-rerank selected | query='%s' | selected=%s | sources=%s",
+        query,
+        len(selected_rows),
+        dict(selected_source_counts),
+    )
+    # Keep per-rank logs disabled for now to reduce noisy console output.
+    # for idx, row in enumerate(selected_rows, start=1):
+    #     logger.info(
+    #         "hybrid_search: post-rerank rank%s | source=%s | page=%s | chunk_id=%s | final=%.3f | conf=%.3f",
+    #         idx,
+    #         _evidence_source(row),
+    #         row.get("page_number"),
+    #         row.get("id"),
+    #         float(row.get("final_score") or 0.0),
+    #         float(row.get("confidence") or 0.0),
+    #     )
+
+    return selected_rows
