@@ -2,11 +2,17 @@
 
 FastAPI service for PDF ingestion, semantic chunking, embedding generation, and retrieval-based question answering.
 
+## Project Structure
+
+- `backend/`: existing FastAPI API, ingestion pipeline, tests, and docs
+- `frontend/`: simple React UI that calls the semantic search API
+
 ## Quick Start
 
 ### 1) Create and activate virtual environment
 
 ```bash
+cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -17,6 +23,7 @@ pip install -r requirements.txt
 The app uses PostgreSQL with `pgvector`.
 
 - Create a `.env` file in the project root:
+- Create a `.env` file in the `backend/` folder:
 
 ```bash
 DATABASE_URL="postgresql+psycopg2://<user>:<password>@<host>:5432/<db_name>"
@@ -42,6 +49,7 @@ Notes:
 ### 3) Start FastAPI
 
 ```bash
+cd backend
 uvicorn app.main:app --reload
 ```
 
@@ -54,6 +62,7 @@ The semantic search endpoint is available at:
 Use the pipeline script to ingest a PDF and generate searchable semantic vectors:
 
 ```bash
+cd backend
 python3 -m scripts.run_full_pipeline \
   "<pdf_path>" \
   "<document_name>" \
@@ -73,6 +82,7 @@ Argument details:
 ### Example (your RD-03b drawing)
 
 ```bash
+cd backend
 python3 -m scripts.run_full_pipeline \
   "05 43 00 - LAB - RD-03b - Cable Tray Support Detail.pdf" \
   "Cable Tray Support Detail" \
@@ -92,6 +102,7 @@ What the script does:
 Run this script to validate that enabling OCR does not change existing indexing behavior unless OCR indexing is explicitly turned on.
 
 ```bash
+cd backend
 python3 -m scripts.ocr_regression_smoke \
   "<pdf_path>" \
   "<document_name>" \
@@ -126,6 +137,34 @@ curl -X POST "http://127.0.0.1:8000/semantic-search/" \
     "query": "What standards or approvals are listed for the ISAT seismic cable assembly?",
     "top_k": 5
   }'
+```
+
+## Frontend UI
+
+Run the simple UI app from the `frontend/` folder:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+By default, the frontend calls `http://127.0.0.1:8000`. To change this, create `frontend/.env` with:
+
+```bash
+VITE_API_BASE_URL="http://127.0.0.1:8000"
+```
+
+## Helper Scripts
+
+From the project root, you can use:
+
+```bash
+./run_backend.sh
+```
+
+```bash
+./run_frontend.sh
 ```
 
 ### Example response shape

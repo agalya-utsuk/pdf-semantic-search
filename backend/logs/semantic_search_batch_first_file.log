@@ -1,0 +1,429 @@
+
+========================================================================================================================
+Semantic search batch run started: 2026-02-12T00:07:43
+URL: http://localhost:8000/semantic-search/
+top_k: 2
+========================================================================================================================
+
+------------------------------------------------------------------------------------------------------------------------
+Query #1
+Timestamp: 2026-02-12T00:07:47
+Request Payload:
+{
+  "query": "What are the load rating requirements for ladder-type cable trays used in electrical installations?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What are the load rating requirements for ladder-type cable trays used in electrical installations?",
+  "answer": "The load rating requirements for ladder-type cable trays used in electrical installations are Class 20C, plus a 200-pound concentrated static load applied between side rails at midspan, with a safety factor of 2. For communications installations, the requirement is Class 20C or as shown on the drawings. Key identifiers: VE1.",
+  "references": [
+    {
+      "excerpt": ". 0 26 05 36 - 1 0 1 NEMA VE1 CABLE TRAYS Ladder-type Cable Trays: 1. Tray: a. Electrical Installations: Class 20C, plus 200-pound concentrated static load applied between side rails at midspan with safety factor of 2]. b. Communications Installations: Class 20C or as shown on the drawings. 2. Material and Finish of Tray, Fittings, and Accessories: a. Electrical Installations: Copper free aluminum; b. Communications Installations: Aluminum. 3. In",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 2,
+      "authority_level": 1,
+      "chunk_id": "391ecffe-9c33-476c-8a4a-b686c60152a2",
+      "scores": {
+        "similarity": 0.608,
+        "vector_similarity": 0.608,
+        "final_score": 0.503,
+        "confidence": 0.594
+      }
+    },
+    {
+      "excerpt": "ays for Electrical Systems 16 May 2024 - Rev. 0 26 05 36 - 3 0 1 7. Covers: a. Electrical Installations: Flanged, solidflush cover located where shown on the drawings. b. Communications Installations: As shown on the drawings. D. Channel-type Cable Trays: 1. Tray: a. Electrical Installations: Class 20C, plus 200-pound concentrated static load applied between side rails at midspan with safety factor of 2. b. Communications Installations: Class as",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 4,
+      "authority_level": 1,
+      "chunk_id": "8f839264-2c0f-4bd3-973f-e1616a656427",
+      "scores": {
+        "similarity": 0.615,
+        "vector_similarity": 0.615,
+        "final_score": 0.42,
+        "confidence": 0.028
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #2
+Timestamp: 2026-02-12T00:07:49
+Request Payload:
+{
+  "query": "What is the Material and Finish for ladder-type cable trays ?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What is the Material and Finish for ladder-type cable trays ?",
+  "answer": "The material and finish for ladder-type cable trays are as follows: for Electrical Installations, it is copper-free aluminum, and for Communications Installations, it is aluminum.",
+  "references": [
+    {
+      "excerpt": "2]. b. Communications Installations: Class 20C or as shown on the drawings. 2. Material and Finish of Tray, Fittings, and Accessories: a. Electrical Installations: Copper free aluminum; b. Communications Installations: Aluminum. 3. Inside Width: a. Electrical Installations: As shown on the drawings. b. Communications Installations: As shown on the drawings. 4. Inside Depth: a. Electrical Installations: 4 inches or as shown on the drawings. b. Co",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 2,
+      "authority_level": 1,
+      "chunk_id": "08d6c5b3-c774-4ec9-ba1b-d13a90f4639b",
+      "scores": {
+        "similarity": 0.711,
+        "vector_similarity": 0.711,
+        "final_score": 0.606,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "actor of 2. b. Communications Installations: Class as shown on the drawings. 2. Material and Finish of Tray, Fittings, and Accessories: a. Electrical Installations: [Copper-free aluminum. b. Communications Installations: Aluminum. 3. Inside Width: a. Electrical Installations: As shown on the drawings. b. Communications Installations: As shown on the drawings. 4. Inside Depth: a. Electrical Installations: 4 inches or as shown on the drawings]. b.",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 3,
+      "authority_level": 1,
+      "chunk_id": "925e6505-6109-49da-975d-fa5174111252",
+      "scores": {
+        "similarity": 0.642,
+        "vector_similarity": 0.642,
+        "final_score": 0.542,
+        "confidence": 0.752
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #3
+Timestamp: 2026-02-12T00:07:51
+Request Payload:
+{
+  "query": "What is the maximum support spacing for cable tray installation?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What is the maximum support spacing for cable tray installation?",
+  "answer": "The maximum support spacing for cable tray installation is 8 feet, or as shown on the drawings. Key identifiers: VE1, RC-1.",
+  "references": [
+    {
+      "excerpt": "tween supports of 8] feet maximum or as shown on the drawings. Install trays level with respect to grade, plus or minus 1/8 inch per 10 feet or 1/2 inch cumulative. 3. Use expansion connectors where indicated in NEMA VE1 or where cable tray crosses expansion joints. Use bonding jumpers across expansion connectors for cable tray ground continuity. 4. Cut standard straight sections to length in field. Finish cut sections per manufacturer\u2019s instruct",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 5,
+      "authority_level": 1,
+      "chunk_id": "038e43ed-9088-46e1-b0ed-cff130f4a4fb",
+      "scores": {
+        "similarity": 0.646,
+        "vector_similarity": 0.646,
+        "final_score": 0.706,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "CABLE TRAY BY OTHERS _ MIN. COUPLER, \u2014 TYP. | Lo 2 J ISAT STEEL CABLE KIT SEE TABLE ABOVE FOR SPEC. Fph \\ vo \\ 1-5/8x1-5/8 12GA SOLID sreut\u201d - - acs) oR 90\u00b0 WIMIN. (3) RC-1 224 PLF MAX. _ ROD STIFFENERS SUPPORT FOR TRAPEZE \\ J SEE ISAT DETAIL G1 FOR SPACING ISAT STEEL 1/2\" A36_ ATR SUPPORT ROD. CABLE KIT 2\" MIN 2' MAX = SEE ISAT DETAIL G1 & 4/RS FOR SEE TABLE MAX UNSTIFFENED LENGTH ABOVE FOR SPEC PLAN VIEW FRONT ELEVATION VIEW 3 SINGLE CABLE TRA",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 3,
+      "authority_level": 1,
+      "chunk_id": "176cbedb-f24a-41c6-ae4a-7413f32e67f7",
+      "scores": {
+        "similarity": 0.589,
+        "vector_similarity": 0.589,
+        "final_score": 0.558,
+        "confidence": 0.455
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #4
+Timestamp: 2026-02-12T00:07:52
+Request Payload:
+{
+  "query": "How often should cable tray systems be bonded to the power system ground?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "How often should cable tray systems be bonded to the power system ground?",
+  "answer": "Cable tray systems should be bonded to the power system\u2019s ground every 50 feet, and across discontinuous sections supporting conductors of the same feed. Key identifiers: VE1.",
+  "references": [
+    {
+      "excerpt": "nnections to aluminum tray and fittings using an antioxidant compound. 6. Bond cable tray systems to the power system\u2019s ground every 50 feet, and across discontinuous sections supporting conductors of the same feed. 7. Provide banded covers on trays where it passes under walkway or is below 6\u2019 in elevations. 8. Maintain access space of 812 inches above tray. 9. Maintain side access free of obstructions longer than 20 feet. 10. Install as continu",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 5,
+      "authority_level": 1,
+      "chunk_id": "6e55db4a-c08a-4833-a1a6-c169e9703702",
+      "scores": {
+        "similarity": 0.707,
+        "vector_similarity": 0.707,
+        "final_score": 0.516,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "1.4. SYSTEM DESCRIPTION A. Quality Assurance specified in Section 26 05 01 Basic Electrical Requirements PART 2 PRODUCTS 2.1 MANUFACTURERS A. Provide cable tray manufactured by one of the following: 1. MP Husky 2. Cooper Technologies 3. T. J. Cope Division, Cyprus Cable Support Systems Company \u201cCope Ladder\u201d 4. B-Line Systems Inc. - \u201cB-Line\u201d 2.2 NEMA VE1 CABLE TRAYS A. Ladder-type Cable Trays: 1. EPIC Lab D3730500 16 May 2024 - Rev. 0 Tray: a. Ele",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 2,
+      "authority_level": 1,
+      "chunk_id": "9947b333-0d30-488d-b201-e2244b83dcfc",
+      "scores": {
+        "similarity": 0.537,
+        "vector_similarity": 0.537,
+        "final_score": 0.259,
+        "confidence": 0.005
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #5
+Timestamp: 2026-02-12T00:07:54
+Request Payload:
+{
+  "query": "Which NEMA standards are referenced for cable trays?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "Which NEMA standards are referenced for cable trays?",
+  "answer": "The NEMA standards referenced for cable trays are NEMA VE1 (Metal Cable Tray Systems) and NEMA VE2 (Cable Tray Installation Guidelines). Installation must conform to these standards as well as NEC Article 392 requirements (NEMA VE1 and NEMA VE2).",
+  "references": [
+    {
+      "excerpt": "ely attach under the provisions of Section 26 05 29 Hangers and Supports for Electrical Systems. B. NEMA VE1 Cable Tray: 1. Install in conformance with NEMA VE1, NEMA VE2 and NEC Article 392 requirements and in accordance with manufacturer's instructions. 2. Support cable tray at each connection point, at the end of each run, and at other points to maintain spacing between supports of 8] feet maximum or as shown on the drawings. Install trays lev",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 5,
+      "authority_level": 1,
+      "chunk_id": "038e43ed-9088-46e1-b0ed-cff130f4a4fb",
+      "scores": {
+        "similarity": 0.729,
+        "vector_similarity": 0.729,
+        "final_score": 0.645,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "A. National Electrical Manufacturers Association (NEMA) 1. NEMA VE 1 (NEMA VE1) Metal Cable Tray Systems 2. NEMA VE 2 (NEMA VE2) Cable Tray Installation Guidelines B. National Fire Protection Agency (NFPA) 1. NFPA 70 California Electrical Code ( CEC) A. Abbreviations and Acronyms: 1. Fiberglass-Reinforced Plastic (FRP) EPIC Lab D3730500 Cable Trays for Electrical Systems 16 May 2024 - Rev. 0 26 05 36 - 1",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 1,
+      "authority_level": 1,
+      "chunk_id": "6127a63a-9bb8-4f58-b4e3-2068fac5bf55",
+      "scores": {
+        "similarity": 0.723,
+        "vector_similarity": 0.723,
+        "final_score": 0.491,
+        "confidence": 0.548
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #6
+Timestamp: 2026-02-12T00:07:56
+Request Payload:
+{
+  "query": "What section governs if there is a conflict for electrical cable tray requirements?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What section governs if there is a conflict for electrical cable tray requirements?",
+  "answer": "In the event of conflict regarding electrical cable tray requirements between the cable tray requirements section and another section, the provisions of the cable tray requirements section govern.",
+  "references": [
+    {
+      "excerpt": "bove-listed items results in omission of basic requirements. D. In the event of conflict regarding electrical cable tray requirements between this Section and another section, the provisions of this Section govern. 1.2 REFERENCES A. National Electrical Manufacturers Association (NEMA) 1.",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 1,
+      "authority_level": 1,
+      "chunk_id": "da1a8b3a-00f8-4fb0-8a96-4e24f0f68e14",
+      "scores": {
+        "similarity": 0.697,
+        "vector_similarity": 0.697,
+        "final_score": 0.688,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "ance with the manufacturer\u2019s published instructions and this report. In case of conflict, this report governs. 5.3 Anchors must be limited to use in cracked and uncracked normal-weight concrete and lightweight concrete having a specified compressive strength, fc, of 2,500 psi to 8,500 psi (17.2 MPa to 58.6 MPa), and cracked and uncracked normal-weight \u2014 or sand-lightweight concrete over metal deck having a specified compressive strength, fc, of 3",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 10,
+      "authority_level": 1,
+      "chunk_id": "430f6514-87d9-4497-a491-08e59057e4c7",
+      "scores": {
+        "similarity": 0.347,
+        "vector_similarity": 0.347,
+        "final_score": 0.416,
+        "confidence": 0.269
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #7
+Timestamp: 2026-02-12T00:08:00
+Request Payload:
+{
+  "query": "What is the rung spacing for ladder-type electrical installations?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What is the rung spacing for ladder-type electrical installations?",
+  "answer": "The rung spacing for ladder-type electrical installations is 9 inches on center. Key identifiers: ESR-4266, KB-TZ2.",
+  "references": [
+    {
+      "excerpt": "4 inches or as shown on the drawings. b. Communications Installations: 4 or as shown on the drawings. 5. Straight Section Rung Spacing: a. Electrical Installations: 9 inches on center. b. Communications Installations: 9 inches on center. 6. Inside Radii of Fittings: a. Electrical Installations: As shown on the drawings. b. Communications Installations: as shown on the drawings. 7. Accessories and Fittings: Manufacturer's standard clamps, hangers,",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 2,
+      "authority_level": 1,
+      "chunk_id": "b48f5e02-6c27-40b4-acbe-d701f5ca3554",
+      "scores": {
+        "similarity": 0.63,
+        "vector_similarity": 0.63,
+        "final_score": 0.483,
+        "confidence": 0.38
+      }
+    },
+    {
+      "excerpt": "nd contact information, anchor name, anchor size, and evaluation report number (ESR-4266). The anchors have the letters KB-TZ2 embossed on the anchor stud and a notch or notches embossed into the anchor head. The letters and notches are visible after installation for verification as depicted in Figure 3 of this report. The number of notches indicate material type.",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 11,
+      "authority_level": 1,
+      "chunk_id": "1ef383bc-f68f-446f-8ffa-87384b0d41d3",
+      "scores": {
+        "similarity": 0.27,
+        "vector_similarity": 0.27,
+        "final_score": 0.391,
+        "confidence": 0.065
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #8
+Timestamp: 2026-02-12T00:08:01
+Request Payload:
+{
+  "query": "What is the required access space above tray for ?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What is the required access space above tray for ?",
+  "answer": "The required access space above the tray is 812 inches, which is necessary for maintenance and safety, particularly where the tray passes under a walkway or is below 6\u2019 in elevation.",
+  "references": [
+    {
+      "excerpt": "d covers on trays where it passes under walkway or is below 6\u2019 in elevations. 8. Maintain access space of 812 inches above tray. 9.",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 5,
+      "authority_level": 1,
+      "chunk_id": "f22b2921-9d56-4e05-9923-8ee1276d8abc",
+      "scores": {
+        "similarity": 0.482,
+        "vector_similarity": 0.482,
+        "final_score": 0.512,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "0 1 PART 1 GENERAL 1.1 SUMMARY A. Section includes the requirements necessary to furnish and install: 1. Cable trays. 2. Cable tray accessories. 3. Cable tray supporting. B. Related Sections: 1. Section 26 05 01 Basic Electrical Requirements. 2. Section 26 05 26 Grounding and Bonding for Electrical Systems. 3. Section 26 05 29 Hangers and Supports for Electrical Systems. 4. Section 26 05 53 \u2013 Identification for Electrical Systems 5. Section 27 05",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 1,
+      "authority_level": 1,
+      "chunk_id": "da1a8b3a-00f8-4fb0-8a96-4e24f0f68e14",
+      "scores": {
+        "similarity": 0.429,
+        "vector_similarity": 0.429,
+        "final_score": 0.469,
+        "confidence": 0.787
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #9
+Timestamp: 2026-02-12T00:08:04
+Request Payload:
+{
+  "query": "Which manufacturers are acceptable for cable trays?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "Which manufacturers are acceptable for cable trays?",
+  "answer": "Acceptable manufacturers for cable trays include MP Husky, Cooper Technologies, T. J. Cope Division (Cyprus Cable Support Systems Company \u201cCope Ladder\u201d), and B-Line Systems Inc. (\u201cB-Line\u201d). Key identifiers: VE1, VE2.",
+  "references": [
+    {
+      "excerpt": "S A. Provide cable tray manufactured by one of the following: 1. MP Husky 2. Cooper Technologies 3. T. J. Cope Division, Cyprus Cable Support Systems Company \u201cCope Ladder\u201d 4. B-Line Systems Inc. - \u201cB-Line\u201d 2.2 NEMA VE1 CABLE TRAYS A. Ladder-type Cable Trays: 1. EPIC Lab D3730500 16 May 2024 - Rev. 0 Tray: a. Electrical Installations: Class 20C, plus 200-pound concentrated static load applied between side rails at midspan with safety factor of 2].",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 2,
+      "authority_level": 1,
+      "chunk_id": "9947b333-0d30-488d-b201-e2244b83dcfc",
+      "scores": {
+        "similarity": 0.714,
+        "vector_similarity": 0.714,
+        "final_score": 0.4,
+        "confidence": 0.596
+      }
+    },
+    {
+      "excerpt": "her section, the provisions of this Section govern. 1.2 REFERENCES A. National Electrical Manufacturers Association (NEMA) 1. NEMA VE | Metal Cable Tray Systems 2. NEMA VE 2 (NEMA VE2) Cable Tray Installation Guidelines B. National Fire Protection Agency (NFPA) 1. NFPA 70 California Electrical Code ( CEC) 1.3 DEFINITIONS A. Abbreviations and Acronyms: 1. Fiberglass-Reinforced Plastic (FRP) EPIC Lab D3730500 Cable Trays for Electrical Systems 16 May 2024 - R",
+      "document_name": "CABLE TRAYS FOR ELECTRICAL SYSTEMS ",
+      "document_type": "SPECIFICATION",
+      "page_number": 1,
+      "authority_level": 1,
+      "chunk_id": "f3380182-3367-40f0-9f30-a5d7115fb1b7",
+      "scores": {
+        "similarity": 0.593,
+        "vector_similarity": 0.593,
+        "final_score": 0.406,
+        "confidence": 0.649
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------

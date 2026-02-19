@@ -1,0 +1,523 @@
+
+========================================================================================================================
+Semantic search batch run started: 2026-02-12T00:10:18
+URL: http://localhost:8000/semantic-search/
+top_k: 2
+========================================================================================================================
+
+------------------------------------------------------------------------------------------------------------------------
+Query #1
+Timestamp: 2026-02-12T00:10:21
+Request Payload:
+{
+  "query": "What standards or approvals are listed for the ISAT seismic cable assembly?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What standards or approvals are listed for the ISAT seismic cable assembly?",
+  "answer": "The ISAT seismic cable assembly is tested to FM1950 and complies with the International Building Code and ASCE-7 requirements. It is also pre-approved for OSHPD/HCAI projects. The brackets are constructed of A36 low carbon steel with a finish of ASTM B633 SC3-Type II zinc coating, rated for \"Severe\" service. Key identifiers: AB4S, WEDGY45.",
+  "references": [
+    {
+      "excerpt": "n for appropiate ISAT Seismic restraint kit selection. Brace Arms ISAT \"HC\" SEISMIC CABLE ASSEMBLY Seismic Kit ID (each kit contains ISAT AB4S (DUAL) Cable Type/Size broce arm 4 STRUCTURAL ; assemblies ATTACHMENT Siar ee BRACKETS FACTORY CRIMPED Pca ; SWAGE FITTING f ISAT 3/16\" DIA. / GALVANIZED STEEL BAe Ce De J CABLE. MANUFACTURED TO ASTM A1023. Each Kit ISAT WEDGY45 Gonieties ismi HC-04-0; SEISMIC FASTENER @Sabnitle Brace Arms ACOROaT , Note:",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 4,
+      "authority_level": 1,
+      "chunk_id": "7cf2be34-7360-4e3d-915f-2f303e1faf74",
+      "scores": {
+        "similarity": 0.66,
+        "vector_similarity": 0.66,
+        "final_score": 0.586,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "tion \u2022 Engineering \u2022 BIM TOTAL SUPPORT \u2022 Fabrication Part Numbers ISAT \"LC\" SEISMIC CABLE ASSEMBLY 4 Each Kit Contains 4 Seismic Brace Arms ISAT \"HC\" SEISMIC CABLE ASSEMBLY 4 Each Kit Contains 4 Seismic Brace Arms Tested to FM1950 Complies with International Building Code and ASCE-7 Requirements OPM Pre-Approved for OSHPD/HCAI Projects Brackets Constructed of A36 Low Carbon Steel Finish: ASTMB633 SC3-Type II Zinc Coating Rated for \u201cSevere\u201d Servic",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 3,
+      "authority_level": 1,
+      "chunk_id": "059fe8e6-880e-41c0-9b8d-37007274b089",
+      "scores": {
+        "similarity": 0.696,
+        "vector_similarity": 0.696,
+        "final_score": 0.523,
+        "confidence": 0.728
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #2
+Timestamp: 2026-02-12T00:10:22
+Request Payload:
+{
+  "query": "How many seismic brace arms are included per ISAT kit?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "How many seismic brace arms are included per ISAT kit?",
+  "answer": "Each ISAT kit contains 4 Seismic Brace Arms. Key identifiers: FM1950, ASCE-7.",
+  "references": [
+    {
+      "excerpt": "1 2 3 \u2022 Innovation \u2022 Engineering \u2022 BIM TOTAL SUPPORT \u2022 Fabrication Part Numbers ISAT \"LC\" SEISMIC CABLE ASSEMBLY 4 Each Kit Contains 4 Seismic Brace Arms ISAT \"HC\" SEISMIC CABLE ASSEMBLY 4 Each Kit Contains 4 Seismic Brace Arms Tested to FM1950 Complies with International Building Code and ASCE-7 Requirements OPM Pre-Approved for OSHPD/HCAI Projects Brackets Constructed of A36 Low Carbon Steel Finish: ASTMB633 SC3-Type II Zinc Coating Rated for \u201c",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 3,
+      "authority_level": 1,
+      "chunk_id": "059fe8e6-880e-41c0-9b8d-37007274b089",
+      "scores": {
+        "similarity": 0.688,
+        "vector_similarity": 0.688,
+        "final_score": 0.452,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "\u2022 Innovation \u2022 Engineering \u2022 BIM \u2022 Fabrication Part Numbers TOTAL SUPPORT ISAT \"LC\" SEISMIC CABLE ASSEMBLY 4 Each Kit Contains 4 Seismic Brace Arms ISAT \"HC\" SEISMIC CABLE ASSEMBLY 4 Each Kit Contains 4 Seismic Brace Arms Tested to FM1950 Complies with International Building Code and ASCE-7 Requirements OPM Pre-Approved for OSHPD/HCAI Projects Brackets Constructed of A36 Low Carbon Steel Finish: ASTMB633 SC3-Type II Zinc Coating Rated for \u201cSevere",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 4,
+      "authority_level": 1,
+      "chunk_id": "a85f547b-d1f3-4207-ba02-ade921a9d4b1",
+      "scores": {
+        "similarity": 0.683,
+        "vector_similarity": 0.683,
+        "final_score": 0.452,
+        "confidence": 0.997
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #3
+Timestamp: 2026-02-12T00:10:24
+Request Payload:
+{
+  "query": "State the bracket constructed of and finish exactly as listed for ISAT HC SEISMIC CABLE ASSEMBLY ?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "State the bracket constructed of and finish exactly as listed for ISAT HC SEISMIC CABLE ASSEMBLY ?",
+  "answer": "The brackets for the ISAT HC SEISMIC CABLE ASSEMBLY are constructed of A36 Low Carbon Steel and finished with ASTM B633 SC3-Type II Zinc Coating, rated for \u201cSevere\u201d Service Conditions. Key identifiers: AB4S, WEDGY45.",
+  "references": [
+    {
+      "excerpt": "s ISAT AB4S (DUAL) Cable Type/Size broce arm 4 STRUCTURAL ; assemblies ATTACHMENT Siar ee BRACKETS FACTORY CRIMPED Pca ; SWAGE FITTING f ISAT 3/16\" DIA. / GALVANIZED STEEL BAe Ce De J CABLE. MANUFACTURED TO ASTM A1023. Each Kit ISAT WEDGY45 Gonieties ismi HC-04-0; SEISMIC FASTENER @Sabnitle Brace Arms ACOROaT , Note: Specified Load and Resistance Factor Design Strength (LRFD) does ISAT HBK ROD CAPTURE Assembly Capacity:",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 4,
+      "authority_level": 1,
+      "chunk_id": "7cf2be34-7360-4e3d-915f-2f303e1faf74",
+      "scores": {
+        "similarity": 0.699,
+        "vector_similarity": 0.699,
+        "final_score": 0.49,
+        "confidence": 0.831
+      }
+    },
+    {
+      "excerpt": "l Building Code and ASCE-7 Requirements OPM Pre-Approved for OSHPD/HCAI Projects Brackets Constructed of A36 Low Carbon Steel Finish: ASTMB633 SC3-Type II Zinc Coating Rated for \u201cSevere\u201d Service Conditions Wedgy Patented Design (PATENT NO. D737,134) 14848 Northam St. Toll Free: 877.999.4728 services@ISATts.com La Mirada, CA 90638 Office: 714.994.6353 www.ISATts.com TOTAL SUPPORT",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 3,
+      "authority_level": 1,
+      "chunk_id": "059fe8e6-880e-41c0-9b8d-37007274b089",
+      "scores": {
+        "similarity": 0.719,
+        "vector_similarity": 0.719,
+        "final_score": 0.517,
+        "confidence": 0.933
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #4
+Timestamp: 2026-02-12T00:10:26
+Request Payload:
+{
+  "query": "Which ATR rod diameters are listed for the ISAT S360R rod capture bracket?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "Which ATR rod diameters are listed for the ISAT S360R rod capture bracket?",
+  "answer": "The ATR rod diameters listed for the ISAT S360R rod capture bracket are 5/16\", 3/8\", 1/2\", 5/8\", and 3/4\". Key identifiers: HBK-3812, HBK-5834.",
+  "references": [
+    {
+      "excerpt": "Fabrication Part Numbers ISAT S360R - ROD CAPTURE BRACKET C 45\u00b0 B A TOP VIEW FRONT VIEW ISAT HBK- ROD CAPTURE BRACKET D 5/8\" 3/8\" DIMENSION (IN.) 45\u00b0 ROD DIA. B PART # C (IN.) \"A\" \"B\" \"C\" \"D\" 5/16\" A HBK-3812 3/8\" OR 1/2\" 2-5/32\" 1-1/32\" 2-1/16\" 5/8\" R 7/16\" HBK-5834 5/8\" OR 3/4\" 2-5/8\" 1-1/32\" 2-5/16\" 3/4\" TOP VIEW FRONT VIEW ISAT AB45 STRUCTURAL ATTACHMENT BRACKET 12 GA 45\u00b0 X/2 X 5/16\"\u00d8 X ISAT WEDGY DEVICE SEISMIC CABLE BRACKET A B A 14848 Nort",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 5,
+      "authority_level": 1,
+      "chunk_id": "4395bb1b-8ad0-4b05-a688-f92deda3f9fc",
+      "scores": {
+        "similarity": 0.606,
+        "vector_similarity": 0.606,
+        "final_score": 0.513,
+        "confidence": 0.984
+      }
+    },
+    {
+      "excerpt": "ISAT WEDGY23 SEISMIC FASTENER ISAT S360R ROD CAPTURE Assembly Capacity: BRACKET 828 Ibf (LRFD) LC-02-0: [\u20141c02-03-1 | (1/8\" cable Dia) LC-03-0: LC-03-02. LC-03-04-\"L\" LC-04-01-\"L\" Each Kit Contains 4 Seismic | UC-04-03-\"\"_| 1C-04-04-T Note:",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 4,
+      "authority_level": 1,
+      "chunk_id": "94478e8e-e9f7-46a4-bf79-622d692b9c86",
+      "scores": {
+        "similarity": 0.479,
+        "vector_similarity": 0.479,
+        "final_score": 0.457,
+        "confidence": 0.697
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #5
+Timestamp: 2026-02-12T00:10:28
+Request Payload:
+{
+  "query": "What seismic support spacings are used for cable tray design?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What seismic support spacings are used for cable tray design?",
+  "answer": "The seismic support spacings used for cable tray design are 12 ft for both transverse and longitudinal seismic support, with hanger spacing at 6 ft. Key identifiers: TR029.",
+  "references": [
+    {
+      "excerpt": "Design 7/24/2025 Paragon OSM 25014 - Cable Tray Seismic Bracing Weight : 224 448 lbs/ft * 224 PLF Max per cable tray as Cable Tray Quantity : 1 2 # as communicated by Team Transverse Seismic Support Spacing : 12 12 ft Total Weight, W T : 2688 5376 lbs Longitudinal Seismic Support Spacing : 12 12 ft Total Weight, W L : 2688 5376 lbs Hanger Spacing, S : 6 6 ft Total Hanger Weight, W H : 1344 2688 lbs Seismic 2022 CBC & ASCE 7 -16: KIT ID NAME 1-TIE",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 24,
+      "authority_level": 1,
+      "chunk_id": "cb66d80f-98a5-48dc-8df7-9026a4f3c646",
+      "scores": {
+        "similarity": 0.669,
+        "vector_similarity": 0.669,
+        "final_score": 0.47,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "Silicon Valley Mechanical, Inc. Page: Specifier: E-Mail: Date: 7 | Single Tier Cable Tray Seismic Brace 7/23/2025 \u2022 The anchor design methods in PROFIS Engineering require rigid anchor plates per current regulations (AS 5216:2021, ETAG 001/Annex C, EOTA TR029 etc.). This means load re-distribution on the anchors due to elastic deformations of the anchor plate are not considered - the anchor plate is assumed to be sufficiently stiff, in order not",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 33,
+      "authority_level": 1,
+      "chunk_id": "7aaf8b93-910b-4c3f-ac59-2ad5c28f5f11",
+      "scores": {
+        "similarity": 0.575,
+        "vector_similarity": 0.575,
+        "final_score": 0.349,
+        "confidence": 0.045
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #6
+Timestamp: 2026-02-12T00:10:29
+Request Payload:
+{
+  "query": "What hanger spacing is used in the cable tray seismic design?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What hanger spacing is used in the cable tray seismic design?",
+  "answer": "The hanger spacing used in the cable tray seismic design is 6 ft.",
+  "references": [
+    {
+      "excerpt": "Design 7/24/2025 Paragon OSM 25014 - Cable Tray Seismic Bracing Weight : 224 448 lbs/ft * 224 PLF Max per cable tray as Cable Tray Quantity : 1 2 # as communicated by Team Transverse Seismic Support Spacing : 12 12 ft Total Weight, W T : 2688 5376 lbs Longitudinal Seismic Support Spacing : 12 12 ft Total Weight, W L : 2688 5376 lbs Hanger Spacing, S : 6 6 ft Total Hanger Weight, W H : 1344 2688 lbs Seismic 2022 CBC & ASCE 7 -16: KIT ID NAME 1-TIE",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 24,
+      "authority_level": 1,
+      "chunk_id": "cb66d80f-98a5-48dc-8df7-9026a4f3c646",
+      "scores": {
+        "similarity": 0.689,
+        "vector_similarity": 0.689,
+        "final_score": 0.608,
+        "confidence": 0.999
+      }
+    },
+    {
+      "excerpt": "/2025 2115 Ringwood Ave., San Jose, CA 95131 Job ID : 25014 - Paragon OSM Address : 1010 E. Arques Ave. Sunnyvale, CA 94085 TAG : Cable Tray Contents - Level 1 - Cable Tray Seismic Hanger details Section 1 : Design Details : See 1/CT thru 4/CT Prepared By : Jose Villena Reviewed By : Travis Anderson 07/24/2025",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 23,
+      "authority_level": 1,
+      "chunk_id": "3ba69210-cc33-4f72-85ce-5a521e023685",
+      "scores": {
+        "similarity": 0.55,
+        "vector_similarity": 0.55,
+        "final_score": 0.528,
+        "confidence": 0.614
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #7
+Timestamp: 2026-02-12T00:10:31
+Request Payload:
+{
+  "query": "For the single tier cable tray seismic brace Hilti pages, what design package is identified?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "For the single tier cable tray seismic brace Hilti pages, what design package is identified?",
+  "answer": "The design package identified for the single tier cable tray seismic brace is \"Hilti PROFIS Engineering 3.1.18.\". Key identifiers: TR029.",
+  "references": [
+    {
+      "excerpt": "Silicon Valley Mechanical, Inc. Page: Specifier: E-Mail: Date: 7 | Single Tier Cable Tray Seismic Brace 7/23/2025 \u2022 The anchor design methods in PROFIS Engineering require rigid anchor plates per current regulations (AS 5216:2021, ETAG 001/Annex C, EOTA TR029 etc.). This means load re-distribution on the anchors due to elastic deformations of the anchor plate are not considered - the anchor plate is assumed to be sufficiently stiff, in order not",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 33,
+      "authority_level": 1,
+      "chunk_id": "7aaf8b93-910b-4c3f-ac59-2ad5c28f5f11",
+      "scores": {
+        "similarity": 0.631,
+        "vector_similarity": 0.631,
+        "final_score": 0.452,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "1.000 Calculations Vsa,eq [lb] 6,878 Results f steel Coa all Hilti PROFIS Engineering 3.1.18 www.hilti.com Company: Silicon Valley Mechanical, Inc. Page: 4 Address: Specifier: Phone | Fax: | E-Mail: Design: Single Tier Cable Tray Seismic Brace Date: 7/23/2025 Fastening point:",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 30,
+      "authority_level": 1,
+      "chunk_id": "d78ff2be-de70-4dd8-8781-13db76aa36a6",
+      "scores": {
+        "similarity": 0.599,
+        "vector_similarity": 0.599,
+        "final_score": 0.409,
+        "confidence": 0.593
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #8
+Timestamp: 2026-02-12T00:10:33
+Request Payload:
+{
+  "query": "What conclusion does the Hilti report give about fastening adequacy?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What conclusion does the Hilti report give about fastening adequacy?",
+  "answer": "The Hilti report concludes that fastening meets the design criteria as per ACI 318-14, Section 17.8.1. It emphasizes the importance of checking input data and results for conformity with existing conditions and plausibility. Key identifiers: ESR-4266, KB-TZ2.",
+  "references": [
+    {
+      "excerpt": "nd contact information, anchor name, anchor size, and evaluation report number (ESR-4266). The anchors have the letters KB-TZ2 embossed on the anchor stud and a notch or notches embossed into the anchor head. The letters and notches are visible after installation for verification as depicted in Figure 3 of this report. The number of notches indicate material type.",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 11,
+      "authority_level": 1,
+      "chunk_id": "1ef383bc-f68f-446f-8ffa-87384b0d41d3",
+      "scores": {
+        "similarity": 0.5,
+        "vector_similarity": 0.5,
+        "final_score": 0.306,
+        "confidence": 0.774
+      }
+    },
+    {
+      "excerpt": "acturer's Printed Installation Instructions (MPII). Reference ACI 318-14, Section 17.8.1. Fastening meets the design criteria! Input data and results must be checked for conformity with the existing conditions and for plausibility! PROFIS Engineering ( c ) 2003-2025 Hilti AG, FL-9494 Schaan Hilti is a registered Trademark of Hilti AG, Schaan",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 41,
+      "authority_level": 1,
+      "chunk_id": "03a9c04f-20c2-4e76-80e9-be0c31fd51ff",
+      "scores": {
+        "similarity": 0.635,
+        "vector_similarity": 0.635,
+        "final_score": 0.342,
+        "confidence": 1.0
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #9
+Timestamp: 2026-02-12T00:10:34
+Request Payload:
+{
+  "query": "What brace angle is used for rod demand and seismic brace calculations?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What brace angle is used for rod demand and seismic brace calculations?",
+  "answer": "The brace angle used for rod demand and seismic brace calculations is \u00d8 : 45 degs, from horizontal.",
+  "references": [
+    {
+      "excerpt": "(4) SPLAYED F phL =0.5* 0.7*F ph *W L /Cos\u00d8 : 656 1311 lbs, ASD (4) SPLAYED Rod Demand : Brace Angle, \u00d8 : 45 45 degs, from horizontal Rod Load, RL =[1.2*W H + F pv *W H ]*0.5 : 954 1907 lbs, LRFD Rod Total Vertical Load = RL : 954 1907 lbs, LRFD Rod Load, RL =[ W H + 0.7*F pv *W H ]*0.5 : 775 1550 lbs, ASD Rod Total Vertical Load = RL : 775 1550 lbs, ASD Brace Anchorage :",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 24,
+      "authority_level": 1,
+      "chunk_id": "18a4c715-3b68-42b1-9ee0-001a3516d927",
+      "scores": {
+        "similarity": 0.633,
+        "vector_similarity": 0.633,
+        "final_score": 0.564,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "0.48 |0.40} 0.50 | 0.47 | 0.50 | 0.36 | 0.42 | 0.29 | N/A 0.50 concrete, seismic Tension, axial stiffness laxial stiffness in Buncr | Iblin. |322,360 131,570 158,585 290,360 412,335 199,845 service load range Ber Ib/in. | 31,035 91,335 113,515 167,365 62,180 122,400 For SI: 1 inch = 25.4 mm, 1 Ibf = 4.45 N, 1 psi = 0.006895 MPa. For pound-inch units: 1 mm = 0.03937 inches. 1 Figure 2 of this report illustrates the installation parameters. ? The K",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 14,
+      "authority_level": 1,
+      "chunk_id": "d6670200-27d6-4dfe-b006-dc95b0f0f9dc",
+      "scores": {
+        "similarity": 0.479,
+        "vector_similarity": 0.479,
+        "final_score": 0.433,
+        "confidence": 0.405
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #10
+Timestamp: 2026-02-12T00:10:36
+Request Payload:
+{
+  "query": "What angle value is mentioned in the front view drawing for ISAT S360R - ROD CAPTURE BRACKET?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "What angle value is mentioned in the front view drawing for ISAT S360R - ROD CAPTURE BRACKET?",
+  "answer": "The angle value mentioned in the front view drawing for ISAT S360R - ROD CAPTURE BRACKET is 45\u00b0. Key identifiers: HBK-3812, HBK-5834.",
+  "references": [
+    {
+      "excerpt": "Fabrication Part Numbers ISAT S360R - ROD CAPTURE BRACKET C 45\u00b0 B A TOP VIEW FRONT VIEW ISAT HBK- ROD CAPTURE BRACKET D 5/8\" 3/8\" DIMENSION (IN.) 45\u00b0 ROD DIA. B PART # C (IN.) \"A\" \"B\" \"C\" \"D\" 5/16\" A HBK-3812 3/8\" OR 1/2\" 2-5/32\" 1-1/32\" 2-1/16\" 5/8\" R 7/16\" HBK-5834 5/8\" OR 3/4\" 2-5/8\" 1-1/32\" 2-5/16\" 3/4\" TOP VIEW FRONT VIEW ISAT AB45 STRUCTURAL ATTACHMENT BRACKET 12 GA 45\u00b0 X/2 X 5/16\"\u00d8 X ISAT WEDGY DEVICE SEISMIC CABLE BRACKET A B A 14848 Nort",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 5,
+      "authority_level": 1,
+      "chunk_id": "4395bb1b-8ad0-4b05-a688-f92deda3f9fc",
+      "scores": {
+        "similarity": 0.648,
+        "vector_similarity": 0.648,
+        "final_score": 0.528,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "CABLE TRAY BY OTHERS _ MIN. COUPLER, \u2014 TYP. | Lo 2 J ISAT STEEL CABLE KIT SEE TABLE ABOVE FOR SPEC. Fph \\ vo \\ 1-5/8x1-5/8 12GA SOLID sreut\u201d - - acs) oR 90\u00b0 WIMIN. (3) RC-1 224 PLF MAX. _ ROD STIFFENERS SUPPORT FOR TRAPEZE \\ J SEE ISAT DETAIL G1 FOR SPACING ISAT STEEL 1/2\" A36_ ATR SUPPORT ROD. CABLE KIT 2\" MIN 2' MAX = SEE ISAT DETAIL G1 & 4/RS FOR SEE TABLE MAX UNSTIFFENED LENGTH ABOVE FOR SPEC PLAN VIEW FRONT ELEVATION VIEW 3 SINGLE CABLE TRA",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 3,
+      "authority_level": 1,
+      "chunk_id": "176cbedb-f24a-41c6-ae4a-7413f32e67f7",
+      "scores": {
+        "similarity": 0.485,
+        "vector_similarity": 0.485,
+        "final_score": 0.351,
+        "confidence": 0.53
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------------------------------------------------
+Query #11
+Timestamp: 2026-02-12T00:10:37
+Request Payload:
+{
+  "query": "Which anchor product and evaluation report are used in the Hilti seismic checks?",
+  "top_k": 2
+}
+
+Response Status: 200
+Response Payload:
+{
+  "query": "Which anchor product and evaluation report are used in the Hilti seismic checks?",
+  "answer": "The anchor product used in the Hilti seismic checks is the Hilti Kwik Bolt TZ2 anchor (KB-TZ2), and the evaluation report referenced is ESR-4266.",
+  "references": [
+    {
+      "excerpt": "nd contact information, anchor name, anchor size, and evaluation report number (ESR-4266). The anchors have the letters KB-TZ2 embossed on the anchor stud and a notch or notches embossed into the anchor head. The letters and notches are visible after installation for verification as depicted in Figure 3 of this report. The number of notches indicate material type.",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 11,
+      "authority_level": 1,
+      "chunk_id": "1ef383bc-f68f-446f-8ffa-87384b0d41d3",
+      "scores": {
+        "similarity": 0.66,
+        "vector_similarity": 0.66,
+        "final_score": 0.604,
+        "confidence": 1.0
+      }
+    },
+    {
+      "excerpt": "f Building and Safety (LADBS), see ESR-4266 LABC and LARC Supplement. Property evaluated: Structural 2.0 USES The Hilti Kwik Bolt TZ2 anchor (KB-TZ2) is used as anchorage to resist static, wind, and seismic (Seismic Design Categories A through F) tension and shear loads in cracked and uncracked normal-weight concrete and lightweight concrete having a_ specified compressive strength, fc, of 2,500 psi to 8,500 _ psi (17.2 MPa to 58.6 MPa).",
+      "document_name": "Cable Tray Drawing Detail",
+      "document_type": "DRAWING",
+      "page_number": 7,
+      "authority_level": 1,
+      "chunk_id": "c40a5bf6-51c0-49ab-bb9e-7aba0a9c104b",
+      "scores": {
+        "similarity": 0.58,
+        "vector_similarity": 0.58,
+        "final_score": 0.581,
+        "confidence": 0.868
+      }
+    }
+  ]
+}
+------------------------------------------------------------------------------------------------------------------------
