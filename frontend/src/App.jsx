@@ -1,6 +1,18 @@
 import { useState } from "react";
 import { apiBaseUrl, semanticSearch } from "./api";
 
+const SAMPLE_QUESTIONS = [
+  "Which manufacturers are acceptable for cable trays?",
+  "What is the Material and Finish for ladder-type cable trays ?",
+  "How many seismic brace arms are included per ISAT kit?",
+  "In the page 3 plan view and front elevation view, what is the maximum tray load shown (PLF max)?",
+  "What angle value is mentioned in the front view drawing for ISAT S360R - ROD CAPTURE BRACKET?"
+];
+
+function stripKeyIdentifiers(answerText) {
+  return answerText.replace(/\s*Key identifiers:\s*.+$/i, "").trim();
+}
+
 function App() {
   const [query, setQuery] = useState("");
   const [topK, setTopK] = useState(5);
@@ -8,6 +20,7 @@ function App() {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const [copyStatus, setCopyStatus] = useState("");
+  const displayAnswer = stripKeyIdentifiers(result?.answer || "");
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -31,11 +44,11 @@ function App() {
   }
 
   async function handleCopyAnswer() {
-    if (!result?.answer) {
+    if (!displayAnswer) {
       return;
     }
     try {
-      await navigator.clipboard.writeText(result.answer);
+      await navigator.clipboard.writeText(displayAnswer);
       setCopyStatus("Copied");
       setTimeout(() => setCopyStatus(""), 1800);
     } catch (_err) {
@@ -69,6 +82,26 @@ function App() {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Ask a question about ingested PDFs..."
               />
+
+              <div className="sample-questions">
+                <p className="sample-questions-title">Sample questions</p>
+                <ul className="sample-questions-list">
+                  {SAMPLE_QUESTIONS.map((sampleQuestion) => (
+                    <li key={sampleQuestion}>
+                      <button
+                        type="button"
+                        className="sample-question-button"
+                        onClick={() => {
+                          setQuery(sampleQuestion);
+                          setError("");
+                        }}
+                      >
+                        {sampleQuestion}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
               <label htmlFor="topK">Top K references</label>
               <input
@@ -106,7 +139,7 @@ function App() {
                       {copyStatus ? <span className="copy-status">{copyStatus}</span> : null}
                     </div>
                   </div>
-                  <p>{result.answer}</p>
+                  <p>{displayAnswer}</p>
                 </article>
 
                 <section>

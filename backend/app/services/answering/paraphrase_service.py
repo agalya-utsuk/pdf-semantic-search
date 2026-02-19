@@ -52,14 +52,9 @@ def _extract_identifier_tokens(excerpts: list[str]) -> list[str]:
 
 
 def _preserve_identifiers(answer: str, excerpts: list[str]) -> str:
-    answer_lower = answer.lower()
-    missing = [token for token in _extract_identifier_tokens(excerpts) if token.lower() not in answer_lower]
-    if not missing:
-        return answer
-    keep = ", ".join(missing[:2])
-    if answer.endswith("."):
-        return f"{answer} Key identifiers: {keep}."
-    return f"{answer}. Key identifiers: {keep}."
+    # Keep current call sites intact but do not append identifier hints into
+    # API answers; users should only see the synthesized response itself.
+    return answer
 
 
 def _resolve_section_reference(query: str, answer: str, excerpts: list[str]) -> str:

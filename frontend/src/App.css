@@ -104,6 +104,45 @@ p {
   gap: 0.6rem;
 }
 
+.sample-questions {
+  margin-top: 0.15rem;
+}
+
+.sample-questions-title {
+  margin-bottom: 0.45rem;
+  color: #50678f;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.sample-questions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.sample-question-button {
+  width: 100%;
+  text-align: left;
+  margin-top: 0;
+  padding: 0.45rem 0.58rem;
+  border-radius: 8px;
+  background: #eef4ff;
+  color: #34507b;
+  border: 1px solid #d3e0f6;
+  box-shadow: none;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.sample-question-button:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: #e4eeff;
+}
+
 label {
   font-weight: 600;
   color: #3f5577;

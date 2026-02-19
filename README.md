@@ -59,6 +59,13 @@ The semantic search endpoint is available at:
 
 ## PDF Ingestion Pipeline
 
+To ingest the pdfs under backend/input folder - run pdf ingestion script below
+
+```bash
+./run_pdf_ingestion.sh
+```
+
+Extra Details - 
 Use the pipeline script to ingest a PDF and generate searchable semantic vectors:
 
 ```bash
@@ -85,7 +92,7 @@ Argument details:
 cd backend
 python3 -m scripts.run_full_pipeline \
   "05 43 00 - LAB - RD-03b - Cable Tray Support Detail.pdf" \
-  "Cable Tray Support Detail" \
+  "Cable Tray Support Detail.pdf" \
   DRAWING \
   ELECTRICAL \
   1
@@ -97,34 +104,6 @@ What the script does:
 2. Runs semantic chunking for that document
 3. Generates embeddings for chunks
 
-## OCR Regression Smoke Test
-
-Run this script to validate that enabling OCR does not change existing indexing behavior unless OCR indexing is explicitly turned on.
-
-```bash
-cd backend
-python3 -m scripts.ocr_regression_smoke \
-  "<pdf_path>" \
-  "<document_name>" \
-  "<document_type>" \
-  "<discipline>" \
-  <authority_level>
-```
-
-What it checks:
-
-- Baseline: `ENABLE_IMAGE_OCR=false`, `ENABLE_OCR_IN_SEARCH=false`
-- OCR ingest-only: `ENABLE_IMAGE_OCR=true`, `ENABLE_OCR_IN_SEARCH=false`
-- OCR indexed: `ENABLE_IMAGE_OCR=true`, `ENABLE_OCR_IN_SEARCH=true`
-
-Pass criteria:
-
-- Chunk count is unchanged between baseline and OCR ingest-only.
-- OCR indexed chunk count is not less than baseline.
-
-Optional:
-
-- Add `--expect-ocr-text` to fail if OCR does not produce any `OCR_TEXT` blocks.
 
 ## FastAPI Semantic Search Example
 
@@ -164,8 +143,15 @@ From the project root, you can use:
 ```
 
 ```bash
+./run_pdf_ingestion.sh
+```
+
+```bash
 ./run_frontend.sh
 ```
+
+
+
 
 ### Example response shape
 
